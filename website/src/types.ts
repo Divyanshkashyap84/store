@@ -5,6 +5,9 @@ export interface PublicStoreDirectory {
   storeSlug: string;
   businessName: string;
   gujaratiBusinessName: string;
+  invocationEn?: string;
+  invocationGu?: string;
+  sacredSymbol?: string;
   mobile: string;
   whatsapp: string;
   instagram: string;

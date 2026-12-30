@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from "react";
 import {
   AlertTriangle,
-  Leaf,
+  Instagram,
+  MapPin,
+  MessageCircle,
   PackageCheck,
   Phone,
   Search,
@@ -33,7 +35,10 @@ export const App: React.FC = () => {
   const [cartOpen, setCartOpen] = useState(false);
   const [trackerOpen, setTrackerOpen] = useState(false);
   const [trackedOrderId, setTrackedOrderId] = useState<string | null>(null);
-  const [promoToApply, setPromoToApply] = useState<string>("");
+  const [promoToApply, setPromoToApply] = useState<{ code: string; seq: number }>({
+    code: "",
+    seq: 0,
+  });
 
   const visibleCategories = useMemo(
     () =>
@@ -130,6 +135,28 @@ export const App: React.FC = () => {
     [sf.aiSettings.offers]
   );
 
+  const availableTypeChips = useMemo(() => {
+    const present = new Set(
+      sf.products
+        .filter((p) => p.isActive && p.publicationStatus === "PUBLISHED")
+        .map((p) => p.productType)
+    );
+    const defs: Array<{ key: string; gu: string; hi: string; en: string; always?: boolean }> = [
+      { key: "ALL", gu: "બધું", hi: "सभी", en: "All", always: true },
+      { key: "VEGETABLE", gu: "શાકભાજી", hi: "सब्जियाँ", en: "Vegetables", always: true },
+      { key: "FRUIT", gu: "ફળો", hi: "फल", en: "Fruits", always: true },
+      { key: "LEAFY", gu: "પાંદડાવાળા", hi: "हरी पत्तेदार", en: "Leafy" },
+      { key: "ROOT", gu: "કંદમૂળ", hi: "जड़ वाली", en: "Roots" },
+      { key: "SEASONAL", gu: "મોસમી", hi: "मौसमी", en: "Seasonal" },
+      { key: "EXOTIC", gu: "વિદેશી", hi: "विदेशी", en: "Exotic" },
+      { key: "PACKAGED", gu: "પેક્ડ", hi: "पैक्ड", en: "Packaged" },
+      { key: "OTHER", gu: "અન્ય", hi: "अन्य", en: "Other" },
+    ];
+    return defs
+      .filter((d) => d.always || present.has(d.key) || selectedType === d.key)
+      .map((d) => [d.key, sf.lang === "gu" ? d.gu : sf.lang === "hi" ? d.hi : d.en] as const);
+  }, [sf.products, sf.lang, selectedType]);
+
   const cartItemCount = sf.cartItems.length;
   const cartSubtotalPaise = useMemo(() => {
     const pMap = new Map(sf.products.map((p) => [p.id, p]));
@@ -141,20 +168,51 @@ export const App: React.FC = () => {
     }, 0);
   }, [sf.cartItems, sf.products]);
 
+  const minCartPaise = sf.aiSettings.minimumCartValuePaise || 0;
+  const minCartMet = minCartPaise <= 0 || cartSubtotalPaise >= minCartPaise;
+  const minCartRemaining = Math.max(0, minCartPaise - cartSubtotalPaise);
+
+  const invocationEn = sf.storeDirectory.invocationEn || "|| Shree Ganeshay Namah ||";
+  const invocationGu = sf.storeDirectory.invocationGu || "।। શ્રી ગણેશાય નમઃ ।।";
+  const sacredSymbol = sf.storeDirectory.sacredSymbol || "|| 卐 ||";
+
+  const bizNameGu = sf.storeDirectory.gujaratiBusinessName || "બજરંગ વેજીટેબલ";
+  const bizNameEn = sf.storeDirectory.businessName || "BAJRANG VEGETABLE";
+  const mobileEn = sf.storeDirectory.mobile || "9408802999";
+  const whatsappEn = sf.storeDirectory.whatsapp || "9408805666";
+  const instaHandle = sf.storeDirectory.instagram || "@bajrangvegetable";
+  const instaUrl = `https://instagram.com/${instaHandle.replace(/^@/, "")}`;
+  const addressEn =
+    sf.storeDirectory.englishAddress ||
+    "22-23, Swaminarayan Park, Narayan Chowk, Opp. Karnawati Meghamall, Vastral, Ahmedabad.";
+  const addressGu =
+    sf.storeDirectory.gujaratiAddress ||
+    "૨૨-૨૩, સ્વામિનારાયણ પાર્ક, નારાયણ ચોક, કર્ણાવતી મેગામોલની સામે, વસ્ત્રાલ, અમદાવાદ.";
+
   return (
     <div className="app-shell">
+      {/* Sacred Invocation Top Ribbon */}
+      <div className="sacred-ribbon">
+        <div className="container sacred-ribbon-inner">
+          <span>{invocationEn}</span>
+          <span className="sacred-symbol">{sacredSymbol}</span>
+          <span>{invocationGu}</span>
+        </div>
+      </div>
+
       {/* Top Sticky Navbar */}
       <header className="topbar">
         <div className="container topbar-inner">
           <div className="brand-block">
-            <div className="brand-logo">
-              <Leaf size={20} />
-            </div>
+            <img
+              src="/brand/woven-basket.jpg"
+              alt={`${bizNameEn} emblem`}
+              className="brand-crest-img"
+            />
             <div>
-              <h1>{sf.storeDirectory.gujaratiBusinessName || "બજરંગ વેજીટબલ"}</h1>
+              <h1 className="font-display">{bizNameGu}</h1>
               <span className="brand-sub">
-                {sf.storeDirectory.businessName || "BAJRANG VEGETABLE"} •{" "}
-                {sf.orderSettings.storeHoursSummary}
+                {bizNameEn} • {sf.orderSettings.storeHoursSummary}
               </span>
             </div>
           </div>
@@ -186,7 +244,7 @@ export const App: React.FC = () => {
             >
               <PackageCheck size={16} />
               <span className="hide-xs">
-                {sf.lang === "gu" ? "ઓર્ડર" : "Orders"}
+                {sf.lang === "gu" ? "ઓર્ડર" : sf.lang === "hi" ? "ऑर्डर" : "Orders"}
                 {sf.myOrders.length > 0 ? ` (${sf.myOrders.length})` : ""}
               </span>
             </button>
@@ -198,7 +256,13 @@ export const App: React.FC = () => {
             >
               <ShoppingBag size={16} />
               <span>
-                {cartItemCount > 0 ? formatPaiseToInr(cartSubtotalPaise) : "Cart"}
+                {cartItemCount > 0
+                  ? formatPaiseToInr(cartSubtotalPaise)
+                  : sf.lang === "gu"
+                  ? "કાર્ટ"
+                  : sf.lang === "hi"
+                  ? "कार्ट"
+                  : "Cart"}
               </span>
               {cartItemCount > 0 && <span className="cart-badge">{cartItemCount}</span>}
             </button>
@@ -214,6 +278,8 @@ export const App: React.FC = () => {
             <h2>
               {sf.lang === "gu"
                 ? "સ્ટોર હાલ મેઈન્ટેનન્સમાં છે"
+                : sf.lang === "hi"
+                ? "स्टोर अभी अस्थायी रूप से बंद है"
                 : "Storefront Temporarily Paused"}
             </h2>
             <p>
@@ -222,10 +288,10 @@ export const App: React.FC = () => {
                 : sf.aiSettings.maintenanceMessageEn}
             </p>
             <div className="chip-row" style={{ justifyContent: "center", marginTop: 12 }}>
-              {sf.storeDirectory.mobile && (
-                <a href={`tel:${sf.storeDirectory.mobile}`} className="btn-primary btn-sm">
+              {mobileEn && (
+                <a href={`tel:${mobileEn}`} className="btn-primary btn-sm">
                   <Phone size={14} />
-                  <span>Call {sf.storeDirectory.mobile}</span>
+                  <span>Call {mobileEn}</span>
                 </a>
               )}
               <button
@@ -233,45 +299,137 @@ export const App: React.FC = () => {
                 className="btn-outline btn-sm"
                 onClick={() => setTrackerOpen(true)}
               >
-                Track Existing Order
+                {sf.lang === "gu"
+                  ? "ઓર્ડર ટ્રેક કરો"
+                  : sf.lang === "hi"
+                  ? "ऑर्डर ट्रैक करें"
+                  : "Track Existing Order"}
               </button>
             </div>
           </section>
         ) : (
           <>
-            {/* Hero Banner */}
-            <section className="hero-banner">
-              <div className="hero-copy">
-                <span className="hero-pill">
-                  <Sparkles size={14} />
-                  <span>
-                    {sf.aiSettings.minimumCartValuePaise > 0
-                      ? `Min Order ${formatPaiseToInr(sf.aiSettings.minimumCartValuePaise)}`
-                      : sf.lang === "gu"
-                      ? "રોજિંદા તાજા શાકભાજી અને ફળો"
-                      : "Fresh Daily Harvest"}
-                  </span>
-                </span>
-                <h2>
+            {/* Symmetrical Heritage Woven-Basket Storefront Hero Card */}
+            <section className="hero-business-card" aria-label="Bajrang Vegetable Official Card">
+              <div className="hero-basket-frame left">
+                <img
+                  src="/brand/woven-basket.jpg"
+                  alt="Fresh vegetables and fruits in a woven basket"
+                />
+                <span>{sf.lang === "gu" ? "તાજું મંડીથી" : "Farm Fresh"}</span>
+              </div>
+
+              <div className="hero-card-center">
+                <div className="hero-invocation-line">
+                  <span>{invocationEn}</span>
+                  <span>•</span>
+                  <span>{sacredSymbol}</span>
+                  <span>•</span>
+                  <span>{invocationGu}</span>
+                </div>
+
+                <h2 className="hero-brand-title font-display">
+                  {bizNameGu} • {bizNameEn}
+                </h2>
+
+                <p className="hero-brand-sub">
                   {sf.lang === "gu"
                     ? sf.aiSettings.heroBannerHeadlineGu
                     : sf.aiSettings.heroBannerHeadlineEn}
-                </h2>
-                <p>
+                  {" — "}
                   {sf.lang === "gu"
                     ? sf.aiSettings.heroBannerSubtextGu
                     : sf.aiSettings.heroBannerSubtextEn}
                 </p>
+
+                <div className="hero-address-card">
+                  <div className="addr-line">
+                    <MapPin size={14} style={{ flexShrink: 0, marginTop: 2 }} />
+                    <span>{addressGu}</span>
+                  </div>
+                  <div className="addr-line" style={{ opacity: 0.9 }}>
+                    <span>{addressEn}</span>
+                  </div>
+                </div>
+
+                <div className="hero-contact-pills">
+                  <a href={`tel:${mobileEn}`} className="hero-contact-pill">
+                    <Phone size={14} />
+                    <span>
+                      {mobileEn} (૯૪૦૮૮૦૨૯૯૯)
+                    </span>
+                  </a>
+                  <a
+                    href={`https://wa.me/91${whatsappEn}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="hero-contact-pill whatsapp"
+                  >
+                    <MessageCircle size={14} />
+                    <span>
+                      WhatsApp: {whatsappEn} (૯૪૦૮૮૦૫૬૬૬)
+                    </span>
+                  </a>
+                  <a
+                    href={instaUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="hero-contact-pill"
+                  >
+                    <Instagram size={14} />
+                    <span>{instaHandle}</span>
+                  </a>
+                </div>
+
+                <div className="hero-meta-bar">
+                  <span className="hero-stat-pill">
+                    <Sparkles size={13} />
+                    <span>
+                      {filteredProducts.length}{" "}
+                      {sf.lang === "gu" ? "વસ્તુઓ" : sf.lang === "hi" ? "आइटम" : "Items Live"}
+                    </span>
+                  </span>
+
+                  <span className="hero-stat-pill subtle">
+                    <Tag size={13} />
+                    <span>
+                      {activeOffers.length}{" "}
+                      {sf.lang === "gu" ? "ઓફર" : sf.lang === "hi" ? "ऑफ़र" : "Active Deals"}
+                    </span>
+                  </span>
+
+                  {minCartPaise > 0 && (
+                    <button
+                      type="button"
+                      className={`hero-mincart-chip ${minCartMet ? "met" : ""}`}
+                      onClick={() => setCartOpen(true)}
+                    >
+                      <span>
+                        {cartItemCount > 0
+                          ? minCartMet
+                            ? sf.lang === "gu"
+                              ? `ન્યૂનતમ કાર્ટ ${formatPaiseToInr(minCartPaise)} પૂર્ણ`
+                              : `Min Cart ${formatPaiseToInr(minCartPaise)} Met`
+                            : sf.lang === "gu"
+                            ? `મિનિમમ ઓર્ડર ${formatPaiseToInr(minCartPaise)} • ${formatPaiseToInr(minCartRemaining)} વધુ ઉમેરો`
+                            : `Min Cart ${formatPaiseToInr(minCartPaise)} • Add ${formatPaiseToInr(minCartRemaining)} more`
+                          : sf.lang === "gu"
+                          ? `ન્યૂનતમ ઓર્ડર: ${formatPaiseToInr(minCartPaise)}`
+                          : sf.lang === "hi"
+                          ? `न्यूनतम ऑर्डर: ${formatPaiseToInr(minCartPaise)}`
+                          : `Min Order: ${formatPaiseToInr(minCartPaise)}`}
+                      </span>
+                    </button>
+                  )}
+                </div>
               </div>
-              <div className="hero-stats">
-                <div className="stat-box">
-                  <strong>{filteredProducts.length}</strong>
-                  <span>{sf.lang === "gu" ? "વસ્તુઓ" : "Items Live"}</span>
-                </div>
-                <div className="stat-box">
-                  <strong>{activeOffers.length}</strong>
-                  <span>{sf.lang === "gu" ? "ઓફર" : "Active Deals"}</span>
-                </div>
+
+              <div className="hero-basket-frame right">
+                <img
+                  src="/brand/woven-basket.jpg"
+                  alt="Woven produce basket illustration"
+                />
+                <span>{sf.lang === "gu" ? "વસ્ત્રાલ સ્ટોર" : "Vastral Store"}</span>
               </div>
             </section>
 
@@ -289,7 +447,10 @@ export const App: React.FC = () => {
                           type="button"
                           className="promo-apply-btn"
                           onClick={() => {
-                            setPromoToApply(offer.promoCode);
+                            setPromoToApply((prev) => ({
+                              code: offer.promoCode,
+                              seq: prev.seq + 1,
+                            }));
                             setCartOpen(true);
                           }}
                         >
@@ -317,10 +478,10 @@ export const App: React.FC = () => {
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={
                       sf.lang === "gu"
-                        ? "શોધો: ટમેટા, બટાકા, કાંદા, કેરી..."
+                        ? "શોધો: બટાકા, ડુંગળી, ટામેટા, કેરી..."
                         : sf.lang === "hi"
-                        ? "खोजें: टमाटर, आलू, प्याज..."
-                        : "Search tomato, potato, mango, leafy..."
+                        ? "खोजें: बटाका, टमाटर, प्याज..."
+                        : "Search potato, onion, tomato, mango, leafy..."
                     }
                     className="search-input"
                   />
@@ -330,13 +491,7 @@ export const App: React.FC = () => {
               <div className="controls-row">
                 {sf.aiSettings.enableProductTypeFilter && (
                   <div className="chip-row">
-                    {[
-                      ["ALL", sf.lang === "gu" ? "બધું" : "All"],
-                      ["VEGETABLE", sf.lang === "gu" ? "શાકભાજી" : "Vegetables"],
-                      ["FRUIT", sf.lang === "gu" ? "ફળો" : "Fruits"],
-                      ["LEAFY", sf.lang === "gu" ? "પાંદડાવાળા" : "Leafy"],
-                      ["SEASONAL", sf.lang === "gu" ? "મોસમી" : "Seasonal"],
-                    ].map(([typeKey, label]) => (
+                    {availableTypeChips.map(([typeKey, label]) => (
                       <button
                         key={typeKey}
                         type="button"
@@ -356,10 +511,34 @@ export const App: React.FC = () => {
                     className="sort-select"
                     aria-label="Sort produce"
                   >
-                    <option value="RECOMMENDED">Popular &amp; Fresh</option>
-                    <option value="PRICE_ASC">Price: Low to High</option>
-                    <option value="PRICE_DESC">Price: High to Low</option>
-                    <option value="IN_STOCK">Highest Stock First</option>
+                    <option value="RECOMMENDED">
+                      {sf.lang === "gu"
+                        ? "ક્રમ અને લોકપ્રિય"
+                        : sf.lang === "hi"
+                        ? "लोकप्रिय और ताज़ा"
+                        : "Catalog Order & Fresh"}
+                    </option>
+                    <option value="PRICE_ASC">
+                      {sf.lang === "gu"
+                        ? "ભાવ: ઓછા થી વધુ"
+                        : sf.lang === "hi"
+                        ? "कीमत: कम से ज़्यादा"
+                        : "Price: Low to High"}
+                    </option>
+                    <option value="PRICE_DESC">
+                      {sf.lang === "gu"
+                        ? "ભાવ: વધુ થી ઓછા"
+                        : sf.lang === "hi"
+                        ? "कीमत: ज़्यादा से कम"
+                        : "Price: High to Low"}
+                    </option>
+                    <option value="IN_STOCK">
+                      {sf.lang === "gu"
+                        ? "વધુ સ્ટોક પહેલા"
+                        : sf.lang === "hi"
+                        ? "ज़्यादा स्टॉक पहले"
+                        : "Highest Stock First"}
+                    </option>
                   </select>
                 )}
               </div>
@@ -371,7 +550,11 @@ export const App: React.FC = () => {
                     className={`cat-pill ${selectedCategoryId === "ALL" ? "active" : ""}`}
                     onClick={() => setSelectedCategoryId("ALL")}
                   >
-                    {sf.lang === "gu" ? "બધી કેટેગરી" : "All Categories"}
+                    {sf.lang === "gu"
+                      ? "બધી કેટેગરી"
+                      : sf.lang === "hi"
+                      ? "सभी श्रेणियाँ"
+                      : "All Categories"}
                   </button>
                   {visibleCategories.map((cat) => (
                     <button
@@ -401,6 +584,8 @@ export const App: React.FC = () => {
                 <p>
                   {sf.lang === "gu"
                     ? "કોઈ વસ્તુ મળી નથી. ફિલ્ટર રીસેટ કરો."
+                    : sf.lang === "hi"
+                    ? "कोई आइटम नहीं मिला। फ़िल्टर रीसेट करें।"
                     : "No produce matches your current filter."}
                 </p>
                 <button
@@ -412,7 +597,11 @@ export const App: React.FC = () => {
                     setSelectedType("ALL");
                   }}
                 >
-                  Reset Filters
+                  {sf.lang === "gu"
+                    ? "ફિલ્ટર રીસેટ કરો"
+                    : sf.lang === "hi"
+                    ? "फ़िल्टर रीसेट करें"
+                    : "Reset Filters"}
                 </button>
               </div>
             ) : (
@@ -446,37 +635,46 @@ export const App: React.FC = () => {
                 {cartItemCount} {cartItemCount === 1 ? "item" : "items"} •{" "}
                 {formatPaiseToInr(cartSubtotalPaise)}
               </strong>
-              {sf.aiSettings.minimumCartValuePaise > 0 &&
-                cartSubtotalPaise < sf.aiSettings.minimumCartValuePaise && (
-                  <span className="mobile-min-note">
-                    Add{" "}
-                    {formatPaiseToInr(
-                      sf.aiSettings.minimumCartValuePaise - cartSubtotalPaise
-                    )}{" "}
-                    more for min cart
-                  </span>
-                )}
+              {minCartPaise > 0 && cartSubtotalPaise < minCartPaise && (
+                <span className="mobile-min-note">
+                  Add {formatPaiseToInr(minCartRemaining)} more for min cart
+                </span>
+              )}
             </div>
-            <span className="cta-label">Checkout →</span>
+            <span className="cta-label">
+              {sf.lang === "gu" ? "ચેકઆઉટ →" : sf.lang === "hi" ? "चेकआउट →" : "Checkout →"}
+            </span>
           </button>
         </div>
       )}
 
+      {/* Symmetrical Heritage Footer Business Card */}
       <footer className="store-footer">
-        <div className="container footer-inner">
-          <div>
-            <strong>
-              {sf.storeDirectory.gujaratiBusinessName} • {sf.storeDirectory.businessName}
+        <div className="container footer-business-strip">
+          <img
+            src="/brand/woven-basket.jpg"
+            alt="Bajrang Vegetable basket"
+            className="footer-basket-thumb"
+          />
+          <div className="footer-center">
+            <strong className="font-display">
+              {invocationEn} • {sacredSymbol} • {invocationGu}
             </strong>
-            <p className="muted-sm">
-              {sf.lang === "gu"
-                ? sf.storeDirectory.gujaratiAddress
-                : sf.storeDirectory.englishAddress}
+            <strong>
+              {bizNameGu} • {bizNameEn}
+            </strong>
+            <p className="muted-sm">{addressGu}</p>
+            <p className="muted-sm">{addressEn}</p>
+            <p className="footer-contact-line">
+              Mobile: {mobileEn} (૯૪૦૮૮૦૨૯૯૯) • WhatsApp: {whatsappEn} (૯૪૦૮૮૦૫૬૬૬) •{" "}
+              {instaHandle} • All prices in INR (₹)
             </p>
           </div>
-          <div className="muted-sm">
-            WhatsApp / Phone: {sf.storeDirectory.mobile} • All prices in INR (₹)
-          </div>
+          <img
+            src="/brand/woven-basket.jpg"
+            alt="Bajrang Vegetable basket"
+            className="footer-basket-thumb"
+          />
         </div>
       </footer>
 
@@ -496,7 +694,8 @@ export const App: React.FC = () => {
         onClearCart={sf.clearCart}
         onPlaceOrder={sf.placeOrder}
         onSubmitEvidence={sf.submitPaymentEvidence}
-        initialPromoCode={promoToApply}
+        initialPromoCode={promoToApply.code}
+        promoApplySeq={promoToApply.seq}
         onOrderCompletedAndSubmitted={(oid) => {
           setTrackedOrderId(oid);
           setTrackerOpen(true);

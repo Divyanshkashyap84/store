@@ -74,23 +74,21 @@ class Phase5RecipeAndAiEngineTest {
     )
 
     private fun sampleCatalog(): List<CatalogProduct> = listOf(
-        makeProduce("prod_bv_0001", "Regular Potato", "બટાકા", "kg", "1 kg", 3200L, 25.0),
-        makeProduce("prod_bv_0002", "New Potato", "નવા બટાકા", "kg", "1 kg", 3800L, 12.0),
-        makeProduce("prod_bv_0003", "Sweet Potato", "મીઠા બટાકા", "kg", "1 kg", 5000L, 8.0),
-        makeProduce("prod_bv_0004", "Baby Potato", "નાના બટાકા", "kg", "1 kg", 4400L, 10.0),
-        makeProduce("prod_bv_0005", "Red Onion", "ડુંગળી", "kg", "1 kg", 4000L, 30.0),
-        makeProduce("prod_bv_0007", "Desi Tomato", "ટમેટા", "kg", "1 kg", 4800L, 18.0),
-        makeProduce("prod_bv_0014", "Cauliflower", "ફ્લાવર", "kg", "1 kg", 6000L, 15.0),
-        makeProduce("prod_bv_0024", "Desi Cucumber", "કાકડી", "kg", "1 kg", 4000L, 10.0),
-        makeProduce("prod_bv_0026", "Green Capsicum", "કેપ્સીકમ", "kg", "1 kg", 8000L, 0.0), // OUT OF STOCK
-        makeProduce("prod_bv_0034", "Green Peas", "લીલા વટાણા", "kg", "1 kg", 9000L, 10.0),
-        makeProduce("prod_bv_0059", "Fresh Coriander", "કોથમીર", "bunch", "1 bunch", 1500L, 25.0),
-        makeProduce("prod_bv_0062", "Fresh Ginger", "આદુ", "kg", "1 kg", 12000L, 5.0),
-        makeProduce("prod_bv_0063", "Garlic", "લસણ", "kg", "1 kg", 20000L, 4.0),
-        makeProduce("prod_bv_0064", "Lemon", "લીંબુ", "kg", "1 kg", 10000L, 6.0),
-        makeProduce("prod_bv_0065", "Green Chilli", "તીખા લીલા મરચા", "kg", "1 kg", 7000L, 6.0),
-        makeProduce("prod_bv_0052", "Beetroot", "બીટ", "kg", "1 kg", 5000L, 8.0),
-        makeProduce("prod_bv_0049", "Red Carrot", "લાલ ગાજર", "kg", "1 kg", 5000L, 10.0)
+        makeProduce("prod_bv_0001", "Potato", "બટાકા", "kg", "1 kg", 3200L, 25.0),
+        makeProduce("prod_bv_0002", "Onion", "ડુંગળી", "kg", "1 kg", 4000L, 30.0),
+        makeProduce("prod_bv_0003", "Tomato", "ટમેટા", "kg", "1 kg", 4800L, 18.0),
+        makeProduce("prod_bv_0005", "Cauliflower", "ફ્લાવર", "kg", "1 kg", 6000L, 15.0),
+        makeProduce("prod_bv_0010", "Cucumber", "કાકડી", "kg", "1 kg", 4000L, 10.0),
+        makeProduce("prod_bv_0017", "Green Peas", "લીલા વટાણા", "kg", "1 kg", 9000L, 10.0),
+        makeProduce("prod_bv_0020", "Desi Chilli", "દેશી મરચા", "kg", "1 kg", 7000L, 6.0),
+        makeProduce("prod_bv_0021", "Capsicum", "સીમલા મરચા", "kg", "1 kg", 8000L, 0.0), // OUT OF STOCK
+        makeProduce("prod_bv_0030", "Coriander Leaves", "કોથમીર", "bunch", "1 bunch", 1500L, 25.0),
+        makeProduce("prod_bv_0041", "Beetroot", "બીટ", "kg", "1 kg", 5000L, 8.0),
+        makeProduce("prod_bv_0042", "Carrot", "ગાજર", "kg", "1 kg", 5000L, 10.0),
+        makeProduce("prod_bv_0043", "Baby Potato", "નાની બટાકી", "kg", "1 kg", 4400L, 10.0),
+        makeProduce("prod_bv_0050", "Ginger", "આદુ", "kg", "1 kg", 12000L, 5.0),
+        makeProduce("prod_bv_0053", "Dry Garlic", "સુકુ લસણ", "kg", "1 kg", 20000L, 4.0),
+        makeProduce("prod_bv_0059", "Lemon", "લીંબુ", "kg", "1 kg", 10000L, 6.0)
     )
 
     @Test
@@ -116,7 +114,7 @@ class Phase5RecipeAndAiEngineTest {
             selections = listOf(RecipeDishSelection(undhiyu, 6)),
             catalogProducts = sampleCatalog()
         )
-        val babyPotatoRow = undhiyuPlan6.rows.first { it.matchedProduct?.id == "prod_bv_0004" }
+        val babyPotatoRow = undhiyuPlan6.rows.first { it.matchedProduct?.id == "prod_bv_0043" }
         assertEquals(250.0, babyPotatoRow.requiredQuantity, 0.01)
     }
 
@@ -136,12 +134,12 @@ class Phase5RecipeAndAiEngineTest {
             catalogProducts = catalog
         )
 
-        val tomatoRow = combined.rows.first { it.matchedProduct?.id == "prod_bv_0007" }
+        val tomatoRow = combined.rows.first { it.matchedProduct?.id == "prod_bv_0003" }
         assertEquals(600.0, tomatoRow.requiredQuantity, 0.01)
         assertEquals(2, tomatoRow.dishAttributions.size)
         assertEquals(1.0, tomatoRow.packCount, 0.01) // Step 0.5 kg -> 600g needs 1.0 kg
 
-        val corianderRow = combined.rows.first { it.matchedProduct?.id == "prod_bv_0059" }
+        val corianderRow = combined.rows.first { it.matchedProduct?.id == "prod_bv_0030" }
         assertEquals(2.0, corianderRow.requiredQuantity, 0.01)
         assertEquals("bunch", corianderRow.requiredUnit)
 
@@ -192,7 +190,7 @@ class Phase5RecipeAndAiEngineTest {
             selections = listOf(RecipeDishSelection(pavBhaji, 4)),
             catalogProducts = sampleCatalog()
         )
-        val capsicum = pavPlan.rows.first { it.matchedProduct?.id == "prod_bv_0026" }
+        val capsicum = pavPlan.rows.first { it.matchedProduct?.id == "prod_bv_0021" }
         assertEquals(IngredientAvailabilityStatus.OUT_OF_STOCK, capsicum.availabilityStatus)
         assertFalse(capsicum.selectedForCart)
 
@@ -200,7 +198,7 @@ class Phase5RecipeAndAiEngineTest {
         assertEquals(IngredientAvailabilityStatus.NOT_SOLD_BY_BUSINESS, butter.availabilityStatus)
         assertFalse(butter.selectedForCart)
 
-        val beetroot = pavPlan.rows.first { it.matchedProduct?.id == "prod_bv_0052" }
+        val beetroot = pavPlan.rows.first { it.matchedProduct?.id == "prod_bv_0041" }
         assertEquals(IngredientAvailabilityStatus.OPTIONAL_INGREDIENT, beetroot.availabilityStatus)
         assertFalse(beetroot.selectedForCart) // optional unchecked by default
 
@@ -210,7 +208,7 @@ class Phase5RecipeAndAiEngineTest {
         )
         val ambiguousPotato = alooPlan.rows.first { it.displayNameEn.contains("Potato") }
         assertEquals(IngredientAvailabilityStatus.NEEDS_CUSTOMER_CONFIRMATION, ambiguousPotato.availabilityStatus)
-        assertEquals(3, ambiguousPotato.candidateProducts.size)
+        assertEquals(2, ambiguousPotato.candidateProducts.size)
     }
 
     @Test
@@ -258,7 +256,7 @@ class Phase5RecipeAndAiEngineTest {
         )
         assertNotNull(addReply.pendingConfirmation)
         assertEquals("ADD_TO_CART", addReply.pendingConfirmation?.targetAction)
-        assertEquals("prod_bv_0007", addReply.pendingConfirmation?.itemsToAdd?.firstOrNull()?.first?.id)
+        assertEquals("prod_bv_0003", addReply.pendingConfirmation?.itemsToAdd?.firstOrNull()?.first?.id)
 
         // Unknown query returns no invented pending confirmation
         val searchUnknown = engine.executeDeterministicFallback(

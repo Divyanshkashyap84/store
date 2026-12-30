@@ -46,6 +46,7 @@ import {
   generateUuidShort,
   sha256HexString,
 } from "../utils/commerce";
+import { SEED_CATEGORIES, SEED_PRODUCTS } from "../data/seedCatalog";
 
 const DEFAULT_ORDER_SETTINGS: OrderSettings = {
   businessId: "",
@@ -80,16 +81,19 @@ export function useStorefront() {
     businessId: DEFAULT_BUSINESS_ID,
     storeSlug: STORE_SLUG,
     businessName: "BAJRANG VEGETABLE",
-    gujaratiBusinessName: "બજરંગ વેજીટબલ",
+    gujaratiBusinessName: "બજરંગ વેજીટેબલ",
+    invocationEn: "|| Shree Ganeshay Namah ||",
+    invocationGu: "।। શ્રી ગણેશાય નમઃ ।।",
+    sacredSymbol: "|| 卐 ||",
     mobile: "9408802999",
-    whatsapp: "9408802999",
-    instagram: "bajrang_vegetable_0707",
-    englishAddress: "Vastral, Ahmedabad, Gujarat",
-    gujaratiAddress: "વસ્ત્રાલ, અમદાવાદ, ગુજરાત",
+    whatsapp: "9408805666",
+    instagram: "@bajrangvegetable",
+    englishAddress: "22-23, Swaminarayan Park, Narayan Chowk, Opp. Karnawati Meghamall, Vastral, Ahmedabad.",
+    gujaratiAddress: "૨૨-૨૩, સ્વામિનારાયણ પાર્ક, નારાયણ ચોક, કર્ણાવતી મેગામોલની સામે, વસ્ત્રાલ, અમદાવાદ.",
   });
 
-  const [categories, setCategories] = useState<ProductCategory[]>([]);
-  const [products, setProducts] = useState<CatalogProduct[]>([]);
+  const [categories, setCategories] = useState<ProductCategory[]>(SEED_CATEGORIES);
+  const [products, setProducts] = useState<CatalogProduct[]>(SEED_PRODUCTS);
   const [aiSettings, setAiSettings] = useState<AiAndStorefrontSettings>(DEFAULT_AI_SETTINGS);
   const [orderSettings, setOrderSettings] = useState<OrderSettings>(DEFAULT_ORDER_SETTINGS);
   const [deliveryZones, setDeliveryZones] = useState<DeliveryZone[]>([]);
@@ -170,7 +174,7 @@ export function useStorefront() {
           };
         });
         list.sort((a, b) => a.displayOrder - b.displayOrder);
-        setCategories(list);
+        if (list.length > 0) setCategories(list);
       },
       (err) => console.error("publicCategories listener:", err)
     );
@@ -234,7 +238,7 @@ export function useStorefront() {
           };
         });
         list.sort((a, b) => a.sortOrder - b.sortOrder);
-        setProducts(list);
+        if (list.length > 0) setProducts(list);
       },
       (err) => {
         console.error("publicCatalog listener:", err);
@@ -333,22 +337,31 @@ export function useStorefront() {
           allowSubstitutions: d.allowSubstitutions !== false,
           allowWeightAdjustments: d.allowWeightAdjustments !== false,
         });
-      }
+      },
+      (err) => console.error("orderSettings listener:", err)
     );
 
-    const unsubZones = onSnapshot(collection(bizRef, "deliveryZones"), (snap) => {
-      const list = snap.docs
-        .map((d) => ({ id: d.id, ...d.data() } as DeliveryZone))
-        .filter((z) => z.active);
-      setDeliveryZones(list);
-    });
+    const unsubZones = onSnapshot(
+      collection(bizRef, "deliveryZones"),
+      (snap) => {
+        const list = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() } as DeliveryZone))
+          .filter((z) => z.active);
+        setDeliveryZones(list);
+      },
+      (err) => console.error("deliveryZones listener:", err)
+    );
 
-    const unsubSlots = onSnapshot(collection(bizRef, "fulfilmentSlots"), (snap) => {
-      const list = snap.docs
-        .map((d) => ({ id: d.id, ...d.data() } as FulfilmentSlot))
-        .filter((s) => s.active && s.maxOrders > s.reservedOrders);
-      setFulfilmentSlots(list);
-    });
+    const unsubSlots = onSnapshot(
+      collection(bizRef, "fulfilmentSlots"),
+      (snap) => {
+        const list = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() } as FulfilmentSlot))
+          .filter((s) => s.active && s.maxOrders > s.reservedOrders);
+        setFulfilmentSlots(list);
+      },
+      (err) => console.error("fulfilmentSlots listener:", err)
+    );
 
     const unsubPayConfig = onSnapshot(
       doc(bizRef, "publicPaymentConfig", "primary"),
@@ -367,17 +380,22 @@ export function useStorefront() {
           paymentInstructions: String(d.paymentInstructions || ""),
           paymentSubmissionEnabled: d.paymentSubmissionEnabled !== false,
         });
-      }
+      },
+      (err) => console.error("publicPaymentConfig listener:", err)
     );
 
-    const unsubCart = onSnapshot(doc(bizRef, "carts", webUid), (snap) => {
-      if (!snap.exists()) {
-        setCartItems([]);
-        return;
-      }
-      const d = snap.data();
-      setCartItems(Array.isArray(d.items) ? (d.items as CartItem[]) : []);
-    });
+    const unsubCart = onSnapshot(
+      doc(bizRef, "carts", webUid),
+      (snap) => {
+        if (!snap.exists()) {
+          setCartItems([]);
+          return;
+        }
+        const d = snap.data();
+        setCartItems(Array.isArray(d.items) ? (d.items as CartItem[]) : []);
+      },
+      (err) => console.error("carts listener:", err)
+    );
 
     const unsubOrders = onSnapshot(
       query(collection(bizRef, "orders"), where("customerUserId", "==", webUid)),
@@ -385,7 +403,8 @@ export function useStorefront() {
         const list = snap.docs.map((d) => ({ id: d.id, ...d.data() } as OrderRecord));
         list.sort((a, b) => tsSeconds(b.createdAt) - tsSeconds(a.createdAt));
         setMyOrders(list);
-      }
+      },
+      (err) => console.error("orders listener:", err)
     );
 
     const unsubIntents = onSnapshot(
@@ -394,7 +413,8 @@ export function useStorefront() {
         setMyPaymentIntents(
           snap.docs.map((d) => ({ id: d.id, ...d.data() } as PaymentIntent))
         );
-      }
+      },
+      (err) => console.error("paymentIntents listener:", err)
     );
 
     return () => {
@@ -442,15 +462,18 @@ export function useStorefront() {
     async (product: CatalogProduct, optionId: string, nextQty: number) => {
       const opt = product.saleOptions.find((o) => o.id === optionId && o.isActive);
       if (!opt) return;
+      const minQty = opt.minimumSaleQty > 0 ? opt.minimumSaleQty : 0;
+      const maxByOption = opt.maximumSaleQty > 0 ? opt.maximumSaleQty : 99;
+      const maxByStock =
+        product.trackInventory && !product.allowBackorder && opt.baseUnitConversion > 0
+          ? Math.max(0, Math.floor(product.availableQuantity / opt.baseUnitConversion))
+          : maxByOption;
+      const maxAllowed = Math.floor(Math.min(maxByOption, maxByStock));
+      const rawClamped = nextQty <= 0 ? 0 : Math.min(nextQty, maxAllowed);
       const clampedQty =
-        nextQty <= 0
+        rawClamped <= 0 || (minQty > 0 && rawClamped + 1e-6 < minQty)
           ? 0
-          : Math.min(
-              opt.maximumSaleQty > 0 ? opt.maximumSaleQty : 99,
-              product.trackInventory && !product.allowBackorder && opt.baseUnitConversion > 0
-                ? Math.min(nextQty, product.availableQuantity / opt.baseUnitConversion)
-                : nextQty
-            );
+          : rawClamped;
 
       const without = cartItems.filter(
         (i) => !(i.productId === product.id && i.saleOptionId === optionId)
@@ -543,6 +566,13 @@ export function useStorefront() {
             throw new Error(liveAi.maintenanceMessageEn || "Storefront checkout is temporarily paused.");
           }
 
+          if (params.fulfilmentType === "PICKUP" && !liveOrderSettings.pickupEnabled) {
+            throw new Error("Store pickup is currently disabled by store admin.");
+          }
+          if (params.fulfilmentType === "DELIVERY" && !liveOrderSettings.deliveryEnabled) {
+            throw new Error("Local delivery is currently disabled. Please choose Store Pickup.");
+          }
+
           const counterRef = doc(bizRef, "orderCounters", counterId);
           const counterSnap = await tx.get(counterRef);
           const customerRef = doc(bizRef, "customers", customerDocId);
@@ -551,10 +581,26 @@ export function useStorefront() {
             ? doc(bizRef, "fulfilmentSlots", params.selectedSlot.id)
             : null;
           const slotSnap = slotRef ? await tx.get(slotRef) : null;
+          const zoneRef =
+            params.fulfilmentType === "DELIVERY" && params.selectedZone
+              ? doc(bizRef, "deliveryZones", params.selectedZone.id)
+              : null;
+          const zoneSnap = zoneRef ? await tx.get(zoneRef) : null;
 
           const prodSnaps = await Promise.all(
             cartItems.map((line) => tx.get(doc(bizRef, "publicCatalog", line.productId)))
           );
+          const masterProdSnaps = await Promise.all(
+            cartItems.map((line) => tx.get(doc(bizRef, "products", line.productId)))
+          );
+
+          const liveZone =
+            zoneSnap && zoneSnap.exists()
+              ? ({ id: zoneSnap.id, ...zoneSnap.data() } as DeliveryZone)
+              : params.selectedZone;
+          if (params.fulfilmentType === "DELIVERY" && liveOrderSettings.deliveryEnabled && liveZone && !liveZone.active) {
+            throw new Error(`Delivery zone '${liveZone.zoneName}' is currently inactive.`);
+          }
 
           if (slotSnap && slotRef) {
             if (!slotSnap.exists()) throw new Error("Selected time slot no longer exists.");
@@ -569,19 +615,26 @@ export function useStorefront() {
           const orderItemsPayload: Array<Record<string, unknown>> = [];
           const reservationItemsPayload: Array<Record<string, unknown>> = [];
           const stockUpdates: Array<{
-            ref: ReturnType<typeof doc>;
+            pubRef: ReturnType<typeof doc>;
+            masterRef: ReturnType<typeof doc> | null;
             newReserved: number;
             newAvail: number;
-            newVersion: number;
+            pubNextVersion: number;
+            masterNextVersion: number;
           }> = [];
 
           for (let i = 0; i < cartItems.length; i++) {
             const line = cartItems[i];
             const snap = prodSnaps[i];
+            const masterSnap = masterProdSnaps[i];
             if (!snap.exists()) {
               throw new Error("One of your cart items was removed from the catalogue.");
             }
             const prod = snap.data() as Record<string, unknown>;
+            const masterProd = masterSnap.exists()
+              ? (masterSnap.data() as Record<string, unknown>)
+              : null;
+            const stockSource = masterProd || prod;
             const prodName = String(prod.nameEn || prod.nameGu || prod.canonicalName || "Produce");
             if (prod.isActive === false || prod.publicationStatus !== "PUBLISHED") {
               throw new Error(`${prodName} is currently unavailable.`);
@@ -616,11 +669,11 @@ export function useStorefront() {
             if (unitPrice <= 0) throw new Error(`Price unavailable for ${prodName}.`);
 
             const baseRequired = Number((line.quantity * opt.baseUnitConversion).toFixed(4));
-            const trackInv = prod.trackInventory !== false;
-            const allowBack = Boolean(prod.allowBackorder);
-            const curAvail = Number(prod.availableQuantity || 0);
-            const onHand = Number(prod.onHandQuantity || 0);
-            const curReserved = Number(prod.reservedQuantity || 0);
+            const trackInv = stockSource.trackInventory !== false;
+            const allowBack = Boolean(stockSource.allowBackorder);
+            const curAvail = Number(stockSource.availableQuantity || 0);
+            const onHand = Number(stockSource.onHandQuantity || 0);
+            const curReserved = Number(stockSource.reservedQuantity || 0);
             if (trackInv && !allowBack && baseRequired > curAvail + 1e-6) {
               throw new Error(
                 `Insufficient stock for ${prodName} (${curAvail} ${String(prod.baseStockUnit || "kg")} left).`
@@ -634,10 +687,12 @@ export function useStorefront() {
             const newAvail = allowBack ? rawAvail : Math.max(0, rawAvail);
 
             stockUpdates.push({
-              ref: doc(bizRef, "publicCatalog", snap.id),
+              pubRef: doc(bizRef, "publicCatalog", snap.id),
+              masterRef: masterProd ? doc(bizRef, "products", snap.id) : null,
               newReserved,
               newAvail,
-              newVersion: Number(prod.version || 1) + 1,
+              pubNextVersion: Number(prod.version || 1) + 1,
+              masterNextVersion: Number(masterProd?.version || 1) + 1,
             });
 
             const itemId = `oi_${generateUuidShort(12)}`;
@@ -683,6 +738,19 @@ export function useStorefront() {
             );
           }
 
+          if (
+            params.fulfilmentType === "DELIVERY" &&
+            liveZone &&
+            liveZone.minOrderPaise > 0 &&
+            recomputedSubtotal < liveZone.minOrderPaise
+          ) {
+            throw new Error(
+              `Minimum order for ${liveZone.zoneName} delivery is ₹${Math.round(
+                liveZone.minOrderPaise / 100
+              )}.`
+            );
+          }
+
           const normalizedCode = params.appliedPromoCode.trim().toUpperCase();
           const activeOffers = Array.isArray(liveAi.offers) ? liveAi.offers : [];
           const matchedOffer = normalizedCode
@@ -690,16 +758,14 @@ export function useStorefront() {
                 (o) => o.active && String(o.promoCode || "").toUpperCase() === normalizedCode
               )
             : null;
-          const discountPaise = computeOfferDiscountPaise(matchedOffer, recomputedSubtotal);
+          const discountPaise = Math.round(computeOfferDiscountPaise(matchedOffer, recomputedSubtotal));
 
           const deliveryFeePaise =
-            params.fulfilmentType === "DELIVERY" &&
-            liveOrderSettings.deliveryEnabled &&
-            params.selectedZone
-              ? params.selectedZone.freeDeliveryThresholdPaise > 0 &&
-                recomputedSubtotal >= params.selectedZone.freeDeliveryThresholdPaise
+            params.fulfilmentType === "DELIVERY" && liveOrderSettings.deliveryEnabled && liveZone
+              ? liveZone.freeDeliveryThresholdPaise > 0 &&
+                recomputedSubtotal >= liveZone.freeDeliveryThresholdPaise
                 ? 0
-                : Math.max(0, params.selectedZone.deliveryFeePaise)
+                : Math.round(Math.max(0, liveZone.deliveryFeePaise))
               : 0;
 
           const taxPaise =
@@ -713,7 +779,7 @@ export function useStorefront() {
 
           const grandTotal = Math.max(
             100,
-            recomputedSubtotal - discountPaise + deliveryFeePaise + taxPaise
+            Math.round(recomputedSubtotal - discountPaise + deliveryFeePaise + taxPaise)
           );
           const nextSeq = Number(counterSnap.data()?.lastSequence || 0) + 1;
           const orderNumber = formatOrderNumber(year, nextSeq);
@@ -735,10 +801,19 @@ export function useStorefront() {
           }
 
           stockUpdates.forEach((su) => {
-            tx.update(su.ref, {
+            if (su.masterRef) {
+              tx.update(su.masterRef, {
+                reservedQuantity: su.newReserved,
+                availableQuantity: su.newAvail,
+                version: su.masterNextVersion,
+                updatedBy: webUid,
+                updatedAt: serverTimestamp(),
+              });
+            }
+            tx.update(su.pubRef, {
               reservedQuantity: su.newReserved,
               availableQuantity: su.newAvail,
-              version: su.newVersion,
+              version: su.pubNextVersion,
               updatedBy: webUid,
               updatedAt: serverTimestamp(),
             });
@@ -933,7 +1008,10 @@ export function useStorefront() {
           claimedTransactionReference:
             params.claimedUtrReference.trim().slice(0, 64) || "UNPROVIDED",
           claimedAmountPaise: Math.max(0, Math.round(params.claimedAmountPaise)),
-          expectedAmountPaise: params.intent.expectedAmountPaise,
+          expectedAmountPaise: Math.max(
+            100,
+            Math.round(params.intent.expectedAmountPaise || params.order.grandTotalPaise)
+          ),
           expectedMerchantName: params.intent.expectedMerchantName,
           expectedMerchantVpa: params.intent.expectedMerchantVpa,
           originalFilename: processed.filename.slice(0, 160),
@@ -1064,13 +1142,31 @@ export function useStorefront() {
         const bizRef = doc(db, "businesses", businessId);
         const orderRef = doc(bizRef, "orders", order.id);
         const subCol = kind === "SUBSTITUTION" ? "orderSubstitutions" : "orderAdjustments";
+
+        const [subsSnap, adjsSnap] = await Promise.all([
+          getDocs(collection(orderRef, "orderSubstitutions")),
+          getDocs(collection(orderRef, "orderAdjustments")),
+        ]);
+        const otherPending =
+          subsSnap.docs.some(
+            (d) =>
+              !(kind === "SUBSTITUTION" && d.id === recordId) &&
+              d.data().customerApprovalStatus === "PENDING"
+          ) ||
+          adjsSnap.docs.some(
+            (d) =>
+              !(kind === "ADJUSTMENT" && d.id === recordId) &&
+              d.data().customerApprovalStatus === "PENDING"
+          );
+
         const batch = writeBatch(db);
         batch.update(doc(orderRef, subCol, recordId), {
           customerApprovalStatus: approved ? "APPROVED" : "REJECTED",
           respondedAt: serverTimestamp(),
         });
         batch.update(orderRef, {
-          hasPendingCustomerApproval: false,
+          hasPendingCustomerApproval: otherPending,
+          version: (order.version || 1) + 1,
           updatedBy: webUid,
           updatedAt: serverTimestamp(),
         });

@@ -140,7 +140,7 @@ fun ProductDashboardScreen(
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                         Text(
-                            text = "Seed all 12 starter grocery categories and 109 trilingual (English / Gujarati / Hindi) vegetable & fruit items as unpriced, hidden Drafts — zero fake prices or photos.",
+                            text = "Seed all 12 starter categories and 109 trilingual (English / Gujarati / Hindi) vegetable & fruit items with packs, opening stock, and high-res photos.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
@@ -152,7 +152,7 @@ fun ProductDashboardScreen(
                             ) {
                                 Icon(Icons.Default.CloudUpload, contentDescription = null)
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Seed 12 Categories & 109 Drafts")
+                                Text("Seed 12 Categories & 109 Items")
                             }
                         }
                     }

@@ -206,10 +206,10 @@ class Phase2CatalogueViewModel(
             return
         }
         if (!isOnline.value) {
-            _actionMessage.value = "Connect to the internet to seed the 109 produce drafts to Firestore."
+            _actionMessage.value = "Connect to the internet to seed the 109 produce catalog items to Firestore."
             return
         }
-        runMutation("109 produce drafts seeded cleanly.") {
+        runMutation("109 produce items synced cleanly.") {
             val res = repository.seed109CatalogAndCategories(
                 businessId = workspace.business.id,
                 actorProfile = workspace.currentProfile,
@@ -217,7 +217,7 @@ class Phase2CatalogueViewModel(
             )
             res.map { r ->
                 onDone(r)
-                "Seeded ${r.categoriesCreated} categories & ${r.productsCreated} product drafts (${r.productsSkippedExisting} already existed)."
+                "Synced ${r.categoriesCreated} categories & ${r.productsCreated} catalog items (${r.productsSkippedExisting} already configured)."
             }
         }
     }

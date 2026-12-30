@@ -106,8 +106,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.example.R
 import com.example.data.firebase.SelectedOrderDetailStreams
 import com.example.data.model.AiChatMessageItem
@@ -262,7 +264,7 @@ fun CustomerStorefrontShell(
                             Column {
                                 Text(
                                     text = if (preferredLanguage == StorefrontLanguage.GU) {
-                                        storeInfo?.gujaratiBusinessName ?: "બજરંગ વેજીટબલ"
+                                        storeInfo?.gujaratiBusinessName ?: "બજરંગ વેજીટેબલ"
                                     } else {
                                         storeInfo?.businessName ?: "BAJRANG VEGETABLE"
                                     },
@@ -629,40 +631,91 @@ private fun StorefrontHomeScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Hero Banner
+        // Heritage Sacred Invocation & Symmetrical Business Card Hero
         item {
+            val store = state.storeInfo
             Card(
                 shape = MaterialTheme.shapes.large,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column {
+                    Surface(
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "${store?.invocationEn ?: "|| Shree Ganeshay Namah ||"}  •  ${store?.sacredSymbol ?: "|| 卐 ||"}  •  ${store?.invocationGu ?: "।। શ્રી ગણેશાય નમઃ ।।"}",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp)
+                        )
+                    }
                     Image(
                         painter = painterResource(id = R.drawable.img_hero_basket_1798551850520),
                         contentDescription = "BAJRANG VEGETABLE fresh produce",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(146.dp)
+                            .height(136.dp)
                     )
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            text = when (lang) {
-                                StorefrontLanguage.GU -> aiSettings.heroBannerHeadlineGu
-                                else -> aiSettings.heroBannerHeadlineEn
-                            },
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                        Text(
-                            text = when (lang) {
-                                StorefrontLanguage.GU -> aiSettings.heroBannerSubtextGu
-                                else -> aiSettings.heroBannerSubtextEn
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.88f)
-                        )
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.drawable.img_woven_basket_emblem_1798627578640),
+                                contentDescription = "Woven basket of fresh vegetables and fruits",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(56.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                            )
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Text(
+                                    text = "${store?.businessName ?: "BAJRANG VEGETABLE"} • ${store?.gujaratiBusinessName ?: "બજરંગ વેજીટેબલ"}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(
+                                    text = when (lang) {
+                                        StorefrontLanguage.GU -> aiSettings.heroBannerHeadlineGu
+                                        else -> aiSettings.heroBannerHeadlineEn
+                                    },
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(
+                                    text = when (lang) {
+                                        StorefrontLanguage.GU -> aiSettings.heroBannerSubtextGu
+                                        else -> aiSettings.heroBannerSubtextEn
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.88f),
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                            Image(
+                                painter = painterResource(id = R.drawable.img_woven_basket_emblem_1798627578640),
+                                contentDescription = "Woven basket of fresh vegetables and fruits",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(56.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                            )
+                        }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             Button(
                                 onClick = { onOpenCatalog(null, null) },
@@ -1391,6 +1444,13 @@ private fun ProduceThumbnail(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
+        } else if (dataUri.startsWith("http")) {
+            AsyncImage(
+                model = dataUri,
+                contentDescription = contentDesc,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
         } else {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
@@ -1912,7 +1972,7 @@ private fun StaticUpiQrPaymentCard(
                     Icon(Icons.Default.Lock, contentDescription = null, tint = StatusWarning, modifier = Modifier.size(18.dp))
                     Text(
                         text = when (lang) {
-                            StorefrontLanguage.GU -> "મહત્વપૂર્ણ: સ્ક્રીનશોટ અપલોડ કરવાથી ઓર્ડર આપમેળે Paid થતો નથી. બજરંગ વેજીટબલ દ્વારા બેંક ચકાસણી પછી જ ઓર્ડર કન્ફર્મ થશે."
+                            StorefrontLanguage.GU -> "મહત્વપૂર્ણ: સ્ક્રીનશોટ અપલોડ કરવાથી ઓર્ડર આપમેળે Paid થતો નથી. બજરંગ વેજીટેબલ દ્વારા બેંક ચકાસણી પછી જ ઓર્ડર કન્ફર્મ થશે."
                             StorefrontLanguage.HI -> "महत्वपूर्ण: स्क्रीनशॉट अपलोड करने से भुगतान अपने-आप स्वीकृत नहीं होता। व्यापारी द्वारा पुष्टि के बाद ही ऑर्डर कन्फर्म होगा।"
                             StorefrontLanguage.EN -> "Merchant verification required: uploading a UPI screenshot never auto-approves payment. BAJRANG VEGETABLE confirms against merchant records."
                         },
@@ -2358,28 +2418,56 @@ private fun BajrangStoreIdentityFooter(state: CustomerStorefrontState, lang: Sto
         shape = MaterialTheme.shapes.medium,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = "${store?.businessName ?: "BAJRANG VEGETABLE"} • ${store?.gujaratiBusinessName ?: "બજરંગ વેજીટબલ"}",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold
+                text = "${store?.invocationEn ?: "|| Shree Ganeshay Namah ||"}  •  ${store?.sacredSymbol ?: "|| 卐 ||"}  •  ${store?.invocationGu ?: "।। શ્રી ગણેશાય નમઃ ।।"}",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
             )
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(Icons.Default.LocationOn, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
-                Text(
-                    text = if (lang == StorefrontLanguage.GU) {
-                        store?.gujaratiAddress ?: "૨૨-૨૩, સ્વામિનારાયણ પાર્ક, નારાયણ ચોક, કર્ણાવતી મેગામોલની સામે, વસ્ત્રાલ, અમદાવાદ."
-                    } else {
-                        store?.englishAddress ?: "22-23, Swaminarayan Park, Narayan Chowk, Opp. Karnawati Meghamall, Vastral, Ahmedabad."
-                    },
-                    style = MaterialTheme.typography.bodySmall
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.img_woven_basket_emblem_1798627578640),
+                    contentDescription = "BAJRANG VEGETABLE woven basket emblem",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(8.dp))
                 )
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(Icons.Default.Phone, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
-                Text(
-                    text = "Mobile: ${store?.mobile ?: "9408802999"} • WhatsApp: ${store?.whatsapp ?: "9408805666"} • IG: ${store?.instagram ?: "@bajrangvegetable"}",
-                    style = MaterialTheme.typography.labelMedium
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = "${store?.businessName ?: "BAJRANG VEGETABLE"} • ${store?.gujaratiBusinessName ?: "બજરંગ વેજીટેબલ"}",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(Icons.Default.LocationOn, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                        Text(
+                            text = if (lang == StorefrontLanguage.GU) {
+                                store?.gujaratiAddress ?: "૨૨-૨૩, સ્વામિનારાયણ પાર્ક, નારાયણ ચોક, કર્ણાવતી મેગામોલની સામે, વસ્ત્રાલ, અમદાવાદ."
+                            } else {
+                                store?.englishAddress ?: "22-23, Swaminarayan Park, Narayan Chowk, Opp. Karnawati Meghamall, Vastral, Ahmedabad."
+                            },
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(Icons.Default.Phone, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                        Text(
+                            text = "Mobile: ${store?.mobile ?: "9408802999"} • WhatsApp: ${store?.whatsapp ?: "9408805666"} • IG: ${store?.instagram ?: "@bajrangvegetable"}",
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
+                }
+                Image(
+                    painter = painterResource(id = R.drawable.img_woven_basket_emblem_1798627578640),
+                    contentDescription = "BAJRANG VEGETABLE woven basket emblem",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(8.dp))
                 )
             }
         }

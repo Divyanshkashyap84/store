@@ -169,6 +169,9 @@ class BajrangPhase1Repository(
                 "businessId" to businessId,
                 "businessName" to settings.businessName,
                 "gujaratiBusinessName" to settings.gujaratiBusinessName,
+                "invocationEn" to settings.invocationEn,
+                "invocationGu" to settings.invocationGu,
+                "sacredSymbol" to settings.sacredSymbol,
                 "mobile" to settings.mobile,
                 "whatsapp" to settings.whatsapp,
                 "instagram" to settings.instagram,
@@ -261,6 +264,9 @@ class BajrangPhase1Repository(
                     "businessId" to businessId,
                     "businessName" to defaults.businessName,
                     "gujaratiBusinessName" to defaults.gujaratiBusinessName,
+                    "invocationEn" to defaults.invocationEn,
+                    "invocationGu" to defaults.invocationGu,
+                    "sacredSymbol" to defaults.sacredSymbol,
                     "mobile" to defaults.mobile,
                     "whatsapp" to defaults.whatsapp,
                     "instagram" to defaults.instagram,
@@ -429,6 +435,10 @@ class BajrangPhase1Repository(
             val existing = ref.get().await()
             val needsSync = !existing.exists() ||
                 existing.getString("businessId").isNullOrBlank() ||
+                existing.getString("gujaratiBusinessName") != settings.gujaratiBusinessName.trim() ||
+                existing.getString("invocationEn").isNullOrBlank() ||
+                existing.getString("invocationGu").isNullOrBlank() ||
+                existing.getString("sacredSymbol").isNullOrBlank() ||
                 existing.getString("whatsapp") != settings.whatsapp.trim() ||
                 existing.getString("instagram") != settings.instagram.trim() ||
                 existing.getString("englishAddress") != settings.englishAddress.trim() ||
@@ -447,7 +457,10 @@ class BajrangPhase1Repository(
         "businessId" to businessId,
         "storeSlug" to "bajrang-vegetable",
         "businessName" to settings.businessName.ifBlank { "BAJRANG VEGETABLE" }.trim().take(100),
-        "gujaratiBusinessName" to settings.gujaratiBusinessName.ifBlank { "બજરંગ વેજીટબલ" }.trim().take(120),
+        "gujaratiBusinessName" to settings.gujaratiBusinessName.ifBlank { "બજરંગ વેજીટેબલ" }.trim().take(120),
+        "invocationEn" to settings.invocationEn.ifBlank { "|| Shree Ganeshay Namah ||" }.trim().take(80),
+        "invocationGu" to settings.invocationGu.ifBlank { "।। શ્રી ગણેશાય નમઃ ।।" }.trim().take(80),
+        "sacredSymbol" to settings.sacredSymbol.ifBlank { "|| 卐 ||" }.trim().take(32),
         "mobile" to settings.mobile.ifBlank { "9408802999" }.trim().take(20),
         "whatsapp" to settings.whatsapp.ifBlank { "9408805666" }.trim().take(20),
         "instagram" to settings.instagram.ifBlank { "@bajrangvegetable" }.trim().take(60),
@@ -586,6 +599,9 @@ class BajrangPhase1Repository(
                     "businessId" to businessId,
                     "businessName" to settings.businessName.trim().take(100),
                     "gujaratiBusinessName" to settings.gujaratiBusinessName.trim().take(120),
+                    "invocationEn" to settings.invocationEn.ifBlank { "|| Shree Ganeshay Namah ||" }.trim().take(80),
+                    "invocationGu" to settings.invocationGu.ifBlank { "।। શ્રી ગણેશાય નમઃ ।।" }.trim().take(80),
+                    "sacredSymbol" to settings.sacredSymbol.ifBlank { "|| 卐 ||" }.trim().take(32),
                     "mobile" to settings.mobile.trim().take(20),
                     "whatsapp" to settings.whatsapp.trim().take(20),
                     "instagram" to settings.instagram.trim().take(60),
@@ -783,6 +799,9 @@ class BajrangPhase1Repository(
                 mapOf(
                     "businessName" to updated.businessName.trim().take(100),
                     "gujaratiBusinessName" to updated.gujaratiBusinessName.trim().take(120),
+                    "invocationEn" to updated.invocationEn.ifBlank { "|| Shree Ganeshay Namah ||" }.trim().take(80),
+                    "invocationGu" to updated.invocationGu.ifBlank { "।। શ્રી ગણેશાય નમઃ ।।" }.trim().take(80),
+                    "sacredSymbol" to updated.sacredSymbol.ifBlank { "|| 卐 ||" }.trim().take(32),
                     "mobile" to updated.mobile.trim().take(20),
                     "whatsapp" to updated.whatsapp.trim().take(20),
                     "instagram" to updated.instagram.trim().take(60),

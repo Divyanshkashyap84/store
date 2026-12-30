@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.example.util.ImageEncodingUtils
 
 @Composable
@@ -96,6 +97,15 @@ fun BusinessLogoBadge(
         if (bitmap != null) {
             Image(
                 bitmap = bitmap.asImageBitmap(),
+                contentDescription = "$businessName logo",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(CircleShape)
+            )
+        } else if (logoDataUri.startsWith("http")) {
+            AsyncImage(
+                model = logoDataUri,
                 contentDescription = "$businessName logo",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier

@@ -2,17 +2,18 @@ import { initializeApp, getApps, getApp } from "firebase/app";
 import { initializeFirestore, getFirestore } from "firebase/firestore";
 
 export const FIRESTORE_DATABASE_ID =
-  "ai-studio-android-bajranga-a8d30720-950d-4931-863a-37425ccade8f";
+  import.meta.env.VITE_FIRESTORE_DATABASE_ID ||
+  "ai-studio-android-store-3204900c-382e-40ef-9f3c-18f140f74fec";
 
 export const STORE_SLUG = "bajrang-vegetable";
 export const DEFAULT_BUSINESS_ID = "biz_bajrang_admin";
 
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyCMKTjnI0ZoXaLG1SUP66MSPOBIQu6t2yQ",
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "gen-lang-client-0321173910.firebaseapp.com",
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "gen-lang-client-0321173910",
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "gen-lang-client-0321173910.firebasestorage.app",
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "1046204154140",
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyBHdo-wSoFMsndp6ivkkZiAUv1XikJKMw4",
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "gen-lang-client-0463932313.firebaseapp.com",
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "gen-lang-client-0463932313",
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "gen-lang-client-0463932313.firebasestorage.app",
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "106504889555",
 };
 
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);

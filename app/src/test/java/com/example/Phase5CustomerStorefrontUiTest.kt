@@ -267,7 +267,7 @@ class Phase5CustomerStorefrontUiTest {
         composeTestRule.waitForIdle()
 
         // Gujarati-first header & footer
-        composeTestRule.onNodeWithText("બજરંગ વેજીટબલ").assertIsDisplayed()
+        composeTestRule.onNodeWithText("બજરંગ વેજીટેબલ").assertIsDisplayed()
         composeTestRule.onNodeWithTag("storefront_lang_en").performClick()
         composeTestRule.waitForIdle()
         assertEquals(StorefrontLanguage.EN, selectedLang)

@@ -787,6 +787,9 @@ class BajrangCustomerCommerceRepository(
                 val pubProductSnaps = cartSummary.lines.associate { line ->
                     line.product.id to tx.get(bizRef(businessId).collection("publicCatalog").document(line.product.id))
                 }
+                val masterProductSnaps = cartSummary.lines.associate { line ->
+                    line.product.id to tx.get(bizRef(businessId).collection("products").document(line.product.id))
+                }
 
                 if (slotSnap != null && slotRef != null) {
                     if (!slotSnap.exists()) throw IllegalStateException("Selected time slot is no longer available.")
@@ -800,7 +803,7 @@ class BajrangCustomerCommerceRepository(
                 var recomputedSubtotal = 0L
                 val reservationItems = mutableListOf<Map<String, Any?>>()
                 val orderItems = mutableListOf<OrderItemRecord>()
-                val pubStockUpdates = mutableListOf<Triple<String, CatalogProduct, Double>>()
+                val stockUpdates = mutableListOf<Triple<String, Pair<CatalogProduct, CatalogProduct?>, Double>>()
 
                 cartSummary.lines.forEach { line ->
                     val pubSnap = pubProductSnaps[line.product.id]!!
@@ -808,6 +811,12 @@ class BajrangCustomerCommerceRepository(
                         throw IllegalStateException("${line.product.nameEn} is no longer available on storefront.")
                     }
                     val liveProd = pubSnap.toObject(CatalogProduct::class.java)!!
+                    val masterSnap = masterProductSnaps[line.product.id]
+                    val masterProd = if (masterSnap != null && masterSnap.exists()) {
+                        masterSnap.toObject(CatalogProduct::class.java)
+                    } else null
+                    val stockSource = masterProd ?: liveProd
+
                     if (!liveProd.active || liveProd.publicationStatusEnum != PublicationStatus.PUBLISHED) {
                         throw IllegalStateException("${liveProd.nameEn} is currently unavailable.")
                     }
@@ -817,13 +826,13 @@ class BajrangCustomerCommerceRepository(
                     val unitPrice = OrderValidationEngine.effectiveOptionPricePaise(liveOpt, nowMs)
                     if (unitPrice <= 0L) throw IllegalStateException("${liveProd.nameEn} price unavailable.")
                     val baseRequired = line.quantity * liveOpt.baseUnitConversion
-                    if (liveProd.trackInventory && !liveProd.allowBackorder && baseRequired > liveProd.availableQuantity + 1e-6) {
-                        throw IllegalStateException("Insufficient stock for ${liveProd.nameEn} (${liveProd.availableQuantity} ${liveProd.baseStockUnit} left).")
+                    if (stockSource.trackInventory && !stockSource.allowBackorder && baseRequired > stockSource.availableQuantity + 1e-6) {
+                        throw IllegalStateException("Insufficient stock for ${liveProd.nameEn} (${stockSource.availableQuantity} ${liveProd.baseStockUnit} left).")
                     }
 
                     val lineTotal = OrderValidationEngine.computeLineTotalPaise(unitPrice, line.quantity)
                     recomputedSubtotal += lineTotal
-                    pubStockUpdates += Triple(line.product.id, liveProd, baseRequired)
+                    stockUpdates += Triple(line.product.id, liveProd to masterProd, baseRequired)
 
                     val itemId = "oi_${UUID.randomUUID().toString().replace("-", "").take(12)}"
                     orderItems += OrderItemRecord(
@@ -908,10 +917,24 @@ class BajrangCustomerCommerceRepository(
                     )
                 }
 
-                pubStockUpdates.forEach { (prodId, liveProd, baseRequired) ->
-                    val newReserved = liveProd.reservedQuantity + baseRequired
-                    val newAvail = (liveProd.onHandQuantity - newReserved).let {
-                        if (liveProd.allowBackorder) it else it.coerceAtLeast(0.0)
+                stockUpdates.forEach { (prodId, prodPair, baseRequired) ->
+                    val (liveProd, masterProd) = prodPair
+                    val baseProd = masterProd ?: liveProd
+                    val newReserved = baseProd.reservedQuantity + baseRequired
+                    val newAvail = (baseProd.onHandQuantity - newReserved).let {
+                        if (baseProd.allowBackorder) it else it.coerceAtLeast(0.0)
+                    }
+                    if (masterProd != null) {
+                        tx.update(
+                            bizRef(businessId).collection("products").document(prodId),
+                            mapOf(
+                                "reservedQuantity" to newReserved,
+                                "availableQuantity" to newAvail,
+                                "version" to masterProd.version + 1L,
+                                "updatedBy" to uid,
+                                "updatedAt" to FieldValue.serverTimestamp()
+                            )
+                        )
                     }
                     tx.update(
                         bizRef(businessId).collection("publicCatalog").document(prodId),
@@ -1235,7 +1258,7 @@ class BajrangCustomerCommerceRepository(
                 arrayOf<Any>(exif, width, height, pHash, evidenceBytes, sha256, dataUri)
             } ?: return Result.failure(IllegalArgumentException("Unreadable image file."))
 
-            val exif = processed[0] as com.example.util.ExifMetadataSummary
+            val exif = processed[0] as com.example.util.ExifMetadataInfo
             val width = processed[1] as Int
             val height = processed[2] as Int
             val pHash = processed[3] as String

@@ -243,7 +243,7 @@ class BajrangAiCommerceEngine {
         }
 
         val systemInstruction = """
-            You are the official multilingual Grocery & Recipe Shopping Assistant for BAJRANG VEGETABLE (બજરંગ વેજીટબલ, Vastral, Ahmedabad).
+            You are the official multilingual Grocery & Recipe Shopping Assistant for BAJRANG VEGETABLE (બજરંગ વેજીટેબલ, Vastral, Ahmedabad).
             MANDATORY RULES:
             1. Reply in customer's language (gu/hi/en). Default preference: ${preferredLanguage.label}. Understand Gujlish and Hinglish seamlessly.
             2. Ground EVERY price, unit, stock availability, and store detail strictly in live store data provided below. NEVER invent products, discounts, or prices.
@@ -252,7 +252,7 @@ class BajrangAiCommerceEngine {
             5. Custom Store Rules: ${aiSettings.customStoreInstructions}
 
             STORE INFO:
-            Name: ${storeInfo?.businessName ?: "BAJRANG VEGETABLE"} (${storeInfo?.gujaratiBusinessName ?: "બજરંગ વેજીટબલ"})
+            Name: ${storeInfo?.businessName ?: "BAJRANG VEGETABLE"} (${storeInfo?.gujaratiBusinessName ?: "બજરંગ વેજીટેબલ"})
             Mobile: ${storeInfo?.mobile ?: "9408802999"} | WhatsApp: ${storeInfo?.whatsapp ?: "9408805666"} | Instagram: ${storeInfo?.instagram ?: "@bajrangvegetable"}
             Address EN: ${storeInfo?.englishAddress ?: "22-23, Swaminarayan Park, Narayan Chowk, Opp. Karnawati Meghamall, Vastral, Ahmedabad."}
 
@@ -881,7 +881,7 @@ class BajrangAiCommerceEngine {
 
             "get_business_information" -> {
                 val name = storeInfo?.businessName ?: "BAJRANG VEGETABLE"
-                val guName = storeInfo?.gujaratiBusinessName ?: "બજરંગ વેજીટબલ"
+                val guName = storeInfo?.gujaratiBusinessName ?: "બજરંગ વેજીટેબલ"
                 val mobile = storeInfo?.mobile ?: "9408802999"
                 val wa = storeInfo?.whatsapp ?: "9408805666"
                 val ig = storeInfo?.instagram ?: "@bajrangvegetable"
@@ -977,7 +977,7 @@ class BajrangAiCommerceEngine {
                 AiToolExecutionOutput(
                     toolName = toolName,
                     summaryForModel = when (preferredLanguage) {
-                        StorefrontLanguage.GU -> "તમે નીચેના બટન દ્વારા સીધા બજરંગ વેજીટબલ સ્ટોર સપોર્ટ (9408802999 / WhatsApp 9408805666) ને વિનંતી મોકલી શકો છો."
+                        StorefrontLanguage.GU -> "તમે નીચેના બટન દ્વારા સીધા બજરંગ વેજીટેબલ સ્ટોર સપોર્ટ (9408802999 / WhatsApp 9408805666) ને વિનંતી મોકલી શકો છો."
                         StorefrontLanguage.HI -> "आप नीचे दिए बटन से सीधे बजरंग वेजिटेबल टीम (9408802999 / WhatsApp 9408805666) को सहायता अनुरोध भेज सकते हैं।"
                         StorefrontLanguage.EN -> "You can send a human support request directly to BAJRANG VEGETABLE staff (9408802999 / WhatsApp 9408805666) using the button below."
                     },

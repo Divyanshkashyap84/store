@@ -70,6 +70,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.example.data.model.CatalogFilterState
 import com.example.data.model.CatalogProduct
 import com.example.data.model.CatalogSortOption
@@ -348,13 +349,13 @@ fun AllProductsScreen(
                         ) {
                             Text("Catalogue is Empty", style = MaterialTheme.typography.titleMedium)
                             Text(
-                                text = "Seed all 12 starter categories and 109 standard vegetables & fruits as drafts, or add a product manually.",
+                                text = "Seed all 12 starter categories and 109 official BAJRANG VEGETABLE fruits & vegetables, or add a product manually.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Button(onClick = onSeed109Catalog, enabled = !isMutating, modifier = Modifier.heightIn(min = 48.dp)) {
-                                    Text("Seed 109 Produce Drafts")
+                                    Text("Seed 109 Produce Catalog")
                                 }
                                 if (canCreate) {
                                     OutlinedButton(onClick = { onOpenEditor(null) }, modifier = Modifier.heightIn(min = 48.dp)) {
@@ -577,6 +578,13 @@ private fun ProductRowCard(
                     if (thumbBitmap != null) {
                         Image(
                             bitmap = thumbBitmap,
+                            contentDescription = product.nameEn,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else if (product.primaryImageDataUri.startsWith("http")) {
+                        AsyncImage(
+                            model = product.primaryImageDataUri,
                             contentDescription = product.nameEn,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize()

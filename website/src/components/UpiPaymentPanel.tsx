@@ -125,11 +125,14 @@ export const UpiPaymentPanel: React.FC<Props> = ({
       <div className="upi-header">
         <div>
           <span className="badge-amber">
-            {lang === "gu" ? "ઓર્ડર નોંધાયો" : "Order Created"} • {order.orderNumber}
+            {lang === "gu" ? "ઓર્ડર નોંધાયો" : lang === "hi" ? "ऑर्डर दर्ज" : "Order Created"} •{" "}
+            {order.orderNumber}
           </span>
           <h3>
             {lang === "gu"
               ? `UPI QR થી ${formatPaiseToInr(amountPaise)} ચુકવો`
+              : lang === "hi"
+              ? `UPI QR से ${formatPaiseToInr(amountPaise)} का भुगतान करें`
               : `Pay ${formatPaiseToInr(amountPaise)} via Merchant UPI QR`}
           </h3>
         </div>
@@ -170,13 +173,21 @@ export const UpiPaymentPanel: React.FC<Props> = ({
         <span>
           {lang === "gu"
             ? "ચુકવણી નિયમ: સ્ક્રીનશોટ અપલોડ કરવાથી ઓર્ડર 'Payment Review' માં જશે. દુકાનદાર UPI જમા તપાસ્યા પછી જ ઓર્ડર તૈયાર થશે."
+            : lang === "hi"
+            ? "भुगतान नियम: स्क्रीनशॉट अपलोड करने के बाद ऑर्डर 'Payment Review' में जाएगा। व्यापारी द्वारा UPI सत्यापन के बाद ही ऑर्डर तैयार होगा।"
             : "Merchant verification required: uploading a UPI screenshot submits payment for review and never auto-approves preparation."}
         </span>
       </div>
 
       <form onSubmit={handleSubmit} className="evidence-form">
         <label className="field-label">
-          <span>{lang === "gu" ? "ચુકવનારનું નામ (Payer Name)" : "Payer Name"}</span>
+          <span>
+            {lang === "gu"
+              ? "ચુકવનારનું નામ (Payer Name)"
+              : lang === "hi"
+              ? "भुगतानकर्ता का नाम (Payer Name)"
+              : "Payer Name"}
+          </span>
           <input
             type="text"
             value={payerName}
@@ -199,7 +210,13 @@ export const UpiPaymentPanel: React.FC<Props> = ({
           </label>
 
           <label className="field-label">
-            <span>{lang === "gu" ? "ચુકવેલ રકમ (₹)" : "Amount Paid (₹)"}</span>
+            <span>
+              {lang === "gu"
+                ? "ચુકવેલ રકમ (₹)"
+                : lang === "hi"
+                ? "भुगतान की राशि (₹)"
+                : "Amount Paid (₹)"}
+            </span>
             <input
               type="number"
               step="0.01"
@@ -217,6 +234,8 @@ export const UpiPaymentPanel: React.FC<Props> = ({
               ? `${selectedFile.name} (${Math.round(selectedFile.size / 1024)} KB)`
               : lang === "gu"
               ? "UPI ચુકવણીનો સ્ક્રીનશોટ અપલોડ કરો *"
+              : lang === "hi"
+              ? "UPI भुगतान का स्क्रीनशॉट अपलोड करें *"
               : "Select UPI Payment Screenshot *"}
           </span>
           <input
@@ -242,6 +261,8 @@ export const UpiPaymentPanel: React.FC<Props> = ({
             ? "Uploading Evidence..."
             : lang === "gu"
             ? "ચુકવણી પુરાવો સબમિટ કરો"
+            : lang === "hi"
+            ? "भुगतान प्रमाण सबमिट करें"
             : "Submit Payment Screenshot"}
         </button>
       </form>

@@ -45,17 +45,23 @@ class Phase2CatalogueEngineTest {
         assertTrue(item69.needsReview && item70.needsReview)
         assertTrue(item69.nameEn != item70.nameEn)
 
-        // Apple A/B/C strictly distinct
-        val appleSkus = items.filter { it.catalogueNumber in 71..73 }.map { it.sku }
+        // Apple A/B/C strictly distinct (#61..#63)
+        val appleSkus = items.filter { it.catalogueNumber in 61..63 }.map { it.sku }
         assertEquals(3, appleSkus.size)
 
-        // Mango varieties strictly distinct (#80..#85)
-        val mangoVarieties = items.filter { it.catalogueNumber in 80..85 }
-        assertEquals(6, mangoVarieties.size)
+        // Mango varieties strictly distinct (#88..#94, #96)
+        val mangoVarieties = items.filter { it.catalogueNumber in listOf(88, 89, 90, 91, 92, 93, 94, 96) }
+        assertEquals(8, mangoVarieties.size)
 
-        // Chilli varieties strictly distinct (#65..#68)
-        val chilliVarieties = items.filter { it.catalogueNumber in 65..68 }
-        assertEquals(4, chilliVarieties.size)
+        // Chilli varieties strictly distinct (#20, #22, #23, #102, #103)
+        val chilliVarieties = items.filter { it.catalogueNumber in listOf(20, 22, 23, 102, 103) }
+        assertEquals(5, chilliVarieties.size)
+
+        // Every seeded item includes realistic INR pricing, stock, sale options, and CDN image URL
+        assertTrue(items.all { it.baseSellingPricePaise > 0L })
+        assertTrue(items.all { it.startingStock > 0.0 })
+        assertTrue(items.all { it.buildSaleOptions().isNotEmpty() })
+        assertTrue(items.all { it.imageUrl.startsWith("${CatalogSeed109.PRODUCE_CDN_BASE_URL}/bv-") })
     }
 
     @Test

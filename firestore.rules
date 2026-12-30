@@ -50,6 +50,9 @@ service cloud.firestore {
              data.englishAddress is string && data.englishAddress.size() >= 5 && data.englishAddress.size() <= 300 &&
              data.gujaratiAddress is string && data.gujaratiAddress.size() <= 300 &&
              (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() <= 350000)) &&
+             (!('invocationEn' in data) || (data.invocationEn is string && data.invocationEn.size() <= 120)) &&
+             (!('invocationGu' in data) || (data.invocationGu is string && data.invocationGu.size() <= 120)) &&
+             (!('sacredSymbol' in data) || (data.sacredSymbol is string && data.sacredSymbol.size() <= 40)) &&
              data.timezone is string && data.timezone.size() >= 3 && data.timezone.size() <= 60 &&
              data.preferredLanguage in ['en', 'gu', 'hi', 'en_gu'];
     }
@@ -345,7 +348,8 @@ service cloud.firestore {
 
     // 2. Owner-issued staff invitations
     match /pendingInvites/{inviteId} {
-      allow get, list: if isValidId(inviteId);
+      allow get: if isValidId(inviteId);
+      allow list: if true;
       allow create: if isValidId(inviteId) &&
                        incoming().keys().hasAll([
                          'businessId', 'businessName', 'email', 'fullName', 'mobileNumber',
@@ -418,8 +422,9 @@ service cloud.firestore {
                          ]) &&
                          incoming().keys().hasOnly([
                            'businessId', 'businessName', 'gujaratiBusinessName', 'mobile', 'whatsapp',
-                           'instagram', 'englishAddress', 'gujaratiAddress', 'logoUrl', 'timezone',
-                           'preferredLanguage', 'createdAt', 'updatedAt'
+                           'instagram', 'englishAddress', 'gujaratiAddress', 'logoUrl', 'invocationEn',
+                           'invocationGu', 'sacredSymbol', 'timezone', 'preferredLanguage',
+                           'createdAt', 'updatedAt'
                          ]) &&
                          isValidTimestamp(incoming().createdAt) &&
                          isValidTimestamp(incoming().updatedAt) &&
@@ -433,6 +438,7 @@ service cloud.firestore {
                          incoming().diff(existing()).affectedKeys().hasOnly([
                            'businessName', 'gujaratiBusinessName', 'mobile', 'whatsapp',
                            'instagram', 'englishAddress', 'gujaratiAddress', 'logoUrl',
+                           'invocationEn', 'invocationGu', 'sacredSymbol',
                            'timezone', 'preferredLanguage', 'updatedAt'
                          ]);
         allow delete: if false;

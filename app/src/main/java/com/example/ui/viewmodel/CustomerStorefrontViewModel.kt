@@ -1015,7 +1015,7 @@ class CustomerStorefrontViewModel(
             _isMutating.value = false
             res.onSuccess {
                 _actionMessage.value = when (_preferredLanguage.value) {
-                    StorefrontLanguage.GU -> "તમારી ઓર્ડર સહાય વિનંતી બજરંગ વેજીટબલ સ્ટાફને મોકલી છે."
+                    StorefrontLanguage.GU -> "તમારી ઓર્ડર સહાય વિનંતી બજરંગ વેજીટેબલ સ્ટાફને મોકલી છે."
                     StorefrontLanguage.HI -> "आपका सहायता अनुरोध बजरंग वेजिटेबल स्टाफ को भेज दिया गया है।"
                     StorefrontLanguage.EN -> "Support request sent to BAJRANG VEGETABLE staff."
                 }
@@ -1070,7 +1070,7 @@ class CustomerStorefrontViewModel(
             res.onSuccess {
                 repository.logStorefrontAnalytics(boundBusinessId, "SUPPORT_HANDOFF", issueSummary, _preferredLanguage.value)
                 _actionMessage.value = when (_preferredLanguage.value) {
-                    StorefrontLanguage.GU -> "તમારી વિનંતી બજરંગ વેજીટબલ સ્ટાફને મોકલી દેવાઈ છે (9408802999 / WhatsApp 9408805666)."
+                    StorefrontLanguage.GU -> "તમારી વિનંતી બજરંગ વેજીટેબલ સ્ટાફને મોકલી દેવાઈ છે (9408802999 / WhatsApp 9408805666)."
                     StorefrontLanguage.HI -> "आपका सहायता अनुरोध बजरंग वेजिटेबल टीम को भेज दिया गया है (9408802999 / WhatsApp 9408805666)।"
                     StorefrontLanguage.EN -> "Support request sent to BAJRANG VEGETABLE staff. Direct phone: 9408802999 • WhatsApp: 9408805666."
                 }

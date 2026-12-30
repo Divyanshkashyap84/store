@@ -70,6 +70,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import coil.compose.AsyncImage
 import com.example.data.model.CatalogProduct
 import com.example.data.model.CategoryVisibility
 import com.example.data.model.PermissionKey
@@ -433,6 +434,13 @@ fun ProductEditorWizardScreen(
                                 if (primaryBmp != null) {
                                     Image(
                                         bitmap = primaryBmp,
+                                        contentDescription = "Primary product image",
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                } else if (primaryImageDataUri.startsWith("http")) {
+                                    AsyncImage(
+                                        model = primaryImageDataUri,
                                         contentDescription = "Primary product image",
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier.fillMaxSize()

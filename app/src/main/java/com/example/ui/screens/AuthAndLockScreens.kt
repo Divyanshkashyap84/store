@@ -318,7 +318,7 @@ fun AuthScreen(
                             }
                             Column {
                                 Text(
-                                    text = "Customer Storefront • બજરંગ વેજીટબલ",
+                                    text = "Customer Storefront • બજરંગ વેજીટેબલ",
                                     style = MaterialTheme.typography.titleMedium
                                 )
                                 Text(

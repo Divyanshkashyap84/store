@@ -123,9 +123,9 @@ fun ProductImportScreen(
         item(key = "imp_seed_109") {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("109-Item Draft Seeder (12 Starter Categories)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("109-Item Official Catalog Seeder (12 Categories)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(
-                        text = "Idempotently seeds items #1–#109 (BV-0001..BV-0109) as unpriced hidden Drafts without overwriting already-edited items.",
+                        text = "Idempotently seeds items #1–#109 (BV-0001..BV-0109) with prices, multi-pack variants, opening stock, and high-res photos without overwriting edited items.",
                         style = MaterialTheme.typography.bodySmall
                     )
                     Button(
@@ -135,7 +135,7 @@ fun ProductImportScreen(
                     ) {
                         Icon(Icons.Default.CloudUpload, contentDescription = null)
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Run 109-Item Draft Seed")
+                        Text("Run 109-Item Catalog Seed")
                     }
                 }
             }

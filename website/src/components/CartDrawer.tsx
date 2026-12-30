@@ -63,6 +63,7 @@ interface Props {
   }) => Promise<string>;
   onOrderCompletedAndSubmitted: (orderId: string) => void;
   initialPromoCode?: string;
+  promoApplySeq?: number;
 }
 
 export const CartDrawer: React.FC<Props> = ({
@@ -83,6 +84,7 @@ export const CartDrawer: React.FC<Props> = ({
   onSubmitEvidence,
   onOrderCompletedAndSubmitted,
   initialPromoCode = "",
+  promoApplySeq = 0,
 }) => {
   const [fulfilmentType, setFulfilmentType] = useState<"PICKUP" | "DELIVERY">(
     orderSettings.pickupEnabled ? "PICKUP" : "DELIVERY"
@@ -102,20 +104,22 @@ export const CartDrawer: React.FC<Props> = ({
   } | null>(null);
 
   useEffect(() => {
-    if (initialPromoCode) {
+    if (initialPromoCode && promoApplySeq > 0) {
       setPromoInput(initialPromoCode);
       setAppliedPromoCode(initialPromoCode);
     }
-  }, [initialPromoCode]);
+  }, [initialPromoCode, promoApplySeq]);
 
   useEffect(() => {
-    if (!orderSettings.deliveryEnabled && fulfilmentType === "DELIVERY") {
+    if (!orderSettings.deliveryEnabled && fulfilmentType === "DELIVERY" && orderSettings.pickupEnabled) {
       setFulfilmentType("PICKUP");
+    } else if (!orderSettings.pickupEnabled && fulfilmentType === "PICKUP" && orderSettings.deliveryEnabled) {
+      setFulfilmentType("DELIVERY");
     }
-  }, [orderSettings.deliveryEnabled, fulfilmentType]);
+  }, [orderSettings.deliveryEnabled, orderSettings.pickupEnabled, fulfilmentType]);
 
   useEffect(() => {
-    if (deliveryZones.length > 0 && !selectedZoneId) {
+    if (deliveryZones.length > 0 && !deliveryZones.some((z) => z.id === selectedZoneId)) {
       setSelectedZoneId(deliveryZones[0].id);
     }
   }, [deliveryZones, selectedZoneId]);
@@ -214,14 +218,29 @@ export const CartDrawer: React.FC<Props> = ({
   const minCartRemaining = Math.max(0, minCartPaise - subtotalPaise);
   const minCartPct = minCartPaise > 0 ? Math.min(100, Math.round((subtotalPaise / minCartPaise) * 100)) : 100;
 
+  const zoneMinOrderPaise =
+    fulfilmentType === "DELIVERY" && selectedZone ? selectedZone.minOrderPaise || 0 : 0;
+  const belowZoneMinOrder = zoneMinOrderPaise > 0 && subtotalPaise < zoneMinOrderPaise;
+  const noFulfilmentEnabled = !orderSettings.pickupEnabled && !orderSettings.deliveryEnabled;
+
   if (!open) return null;
 
   const handleCheckoutSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setCheckoutErr(null);
+    if (noFulfilmentEnabled) {
+      setCheckoutErr("Store pickup and local delivery are both paused right now.");
+      return;
+    }
     if (belowMinCart) {
       setCheckoutErr(
         `Minimum cart value is ${formatPaiseToInr(minCartPaise)}. Add ${formatPaiseToInr(minCartRemaining)} more.`
+      );
+      return;
+    }
+    if (belowZoneMinOrder && selectedZone) {
+      setCheckoutErr(
+        `Minimum order for ${selectedZone.zoneName} delivery is ${formatPaiseToInr(zoneMinOrderPaise)}.`
       );
       return;
     }
@@ -254,9 +273,13 @@ export const CartDrawer: React.FC<Props> = ({
               {activePaymentOrder
                 ? lang === "gu"
                   ? "UPI ચુકવણી"
+                  : lang === "hi"
+                  ? "UPI भुगतान"
                   : "Complete UPI Payment"
                 : lang === "gu"
                 ? `તમારું કાર્ટ (${resolvedLines.length})`
+                : lang === "hi"
+                ? `आपका कार्ट (${resolvedLines.length})`
                 : `Your Cart (${resolvedLines.length})`}
             </h2>
           </div>
@@ -287,10 +310,16 @@ export const CartDrawer: React.FC<Props> = ({
               <p>
                 {lang === "gu"
                   ? "તમારું કાર્ટ હાલ ખાલી છે. તાજા શાકભાજી અને ફળો ઉમેરો."
+                  : lang === "hi"
+                  ? "आपका कार्ट अभी खाली है। ताज़ी सब्ज़ियाँ और फल जोड़ें।"
                   : "Your basket is empty. Add fresh vegetables or fruits to get started."}
               </p>
               <button type="button" className="btn-primary" onClick={onClose}>
-                {lang === "gu" ? "ખરીદી ચાલુ રાખો" : "Browse Produce"}
+                {lang === "gu"
+                  ? "ખરીદી ચાલુ રાખો"
+                  : lang === "hi"
+                  ? "सब्ज़ियाँ देखें"
+                  : "Browse Produce"}
               </button>
             </div>
           ) : (
@@ -302,9 +331,13 @@ export const CartDrawer: React.FC<Props> = ({
                       {belowMinCart
                         ? lang === "gu"
                           ? `ઓછામાં ઓછો ઓર્ડર: ${formatPaiseToInr(minCartPaise)} (${formatPaiseToInr(minCartRemaining)} વધુ ઉમેરો)`
+                          : lang === "hi"
+                          ? `न्यूनतम ऑर्डर ${formatPaiseToInr(minCartPaise)} के लिए ${formatPaiseToInr(minCartRemaining)} और जोड़ें`
                           : `Add ${formatPaiseToInr(minCartRemaining)} more to reach ${formatPaiseToInr(minCartPaise)} minimum cart`
                         : lang === "gu"
                         ? `ન્યૂનતમ કાર્ટ ${formatPaiseToInr(minCartPaise)} પૂર્ણ`
+                        : lang === "hi"
+                        ? `न्यूनतम कार्ट ${formatPaiseToInr(minCartPaise)} पूरा हुआ`
                         : `Minimum cart ${formatPaiseToInr(minCartPaise)} met`}
                     </span>
                     <strong>{minCartPct}%</strong>
@@ -319,6 +352,17 @@ export const CartDrawer: React.FC<Props> = ({
                 {resolvedLines.map(({ item, prod, opt, unitPrice, lineTotal }) => {
                   const { primary } = localizedProductName(prod, lang);
                   const step = Math.max(0.25, opt.quantityStep || 1);
+                  const maxOpt = opt.maximumSaleQty > 0 ? opt.maximumSaleQty : 20;
+                  const maxPacks =
+                    !prod.trackInventory || prod.allowBackorder || opt.baseUnitConversion <= 0
+                      ? Math.floor(maxOpt)
+                      : Math.max(
+                          0,
+                          Math.floor(
+                            Math.min(maxOpt, prod.availableQuantity / opt.baseUnitConversion)
+                          )
+                        );
+                  const atMaxLimit = item.quantity >= maxPacks;
                   return (
                     <div key={`${item.productId}_${item.saleOptionId}`} className="cart-line">
                       <div className="cart-line-info">
@@ -339,6 +383,7 @@ export const CartDrawer: React.FC<Props> = ({
                         <span>{item.quantity}</span>
                         <button
                           type="button"
+                          disabled={atMaxLimit}
                           onClick={() => onSetQuantity(prod, opt.id, item.quantity + step)}
                           aria-label={`Increase ${primary}`}
                         >
@@ -357,7 +402,11 @@ export const CartDrawer: React.FC<Props> = ({
                   );
                 })}
                 <button type="button" className="btn-link" onClick={onClearCart}>
-                  {lang === "gu" ? "કાર્ટ ખાલી કરો" : "Clear Cart"}
+                  {lang === "gu"
+                    ? "કાર્ટ ખાલી કરો"
+                    : lang === "hi"
+                    ? "कार्ट खाली करें"
+                    : "Clear Cart"}
                 </button>
               </div>
 
@@ -369,16 +418,35 @@ export const CartDrawer: React.FC<Props> = ({
                     type="text"
                     value={promoInput}
                     onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
-                    placeholder={lang === "gu" ? "ઓફર / પ્રોમો કોડ નાખો" : "Enter promo code"}
+                    placeholder={
+                      lang === "gu"
+                        ? "ઓફર / પ્રોમો કોડ નાખો"
+                        : lang === "hi"
+                        ? "प्रोमो कोड डालें"
+                        : "Enter promo code"
+                    }
                     className="input"
                   />
-                  <button
-                    type="button"
-                    className="btn-outline btn-sm"
-                    onClick={() => setAppliedPromoCode(promoInput.trim().toUpperCase())}
-                  >
-                    Apply
-                  </button>
+                  {appliedPromoCode ? (
+                    <button
+                      type="button"
+                      className="btn-outline btn-sm"
+                      onClick={() => {
+                        setPromoInput("");
+                        setAppliedPromoCode("");
+                      }}
+                    >
+                      Clear
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn-outline btn-sm"
+                      onClick={() => setAppliedPromoCode(promoInput.trim().toUpperCase())}
+                    >
+                      Apply
+                    </button>
+                  )}
                 </div>
                 {activeOffers.length > 0 && (
                   <div className="promo-chips">
@@ -397,6 +465,11 @@ export const CartDrawer: React.FC<Props> = ({
                     ))}
                   </div>
                 )}
+                {appliedPromoCode && !matchedOffer && (
+                  <span className="muted-sm" style={{ color: "var(--danger)" }}>
+                    Promo code &quot;{appliedPromoCode}&quot; is not active right now.
+                  </span>
+                )}
                 {appliedPromoCode && matchedOffer && discountPaise === 0 && matchedOffer.minCartPaise > 0 && (
                   <span className="muted-sm">
                     Add {formatPaiseToInr(matchedOffer.minCartPaise - subtotalPaise)} more to unlock{" "}
@@ -407,7 +480,13 @@ export const CartDrawer: React.FC<Props> = ({
 
               {/* Checkout Form */}
               <form onSubmit={handleCheckoutSubmit} className="checkout-form">
-                <h4>{lang === "gu" ? "ડિલિવરી / પિકઅપ વિગતો" : "Checkout Details"}</h4>
+                <h4>
+                  {lang === "gu"
+                    ? "ડિલિવરી / પિકઅપ વિગતો"
+                    : lang === "hi"
+                    ? "डिलीवरी / पिकअप विवरण"
+                    : "Checkout Details"}
+                </h4>
 
                 <div className="chip-row">
                   <button
@@ -540,17 +619,32 @@ export const CartDrawer: React.FC<Props> = ({
                   </div>
                 </div>
 
+                {belowZoneMinOrder && selectedZone && (
+                  <div className="min-cart-banner warn">
+                    Minimum order for {selectedZone.zoneName} delivery is{" "}
+                    {formatPaiseToInr(zoneMinOrderPaise)}.
+                  </div>
+                )}
+
                 {checkoutErr && <div className="error-banner">{checkoutErr}</div>}
 
                 <button
                   type="submit"
-                  disabled={mutating || belowMinCart || !aiSettings.websiteEnabled}
+                  disabled={
+                    mutating ||
+                    belowMinCart ||
+                    belowZoneMinOrder ||
+                    noFulfilmentEnabled ||
+                    !aiSettings.websiteEnabled
+                  }
                   className="btn-primary btn-full"
                 >
                   {mutating
                     ? "Placing Order..."
                     : lang === "gu"
                     ? `ઓર્ડર કરો • ${formatPaiseToInr(grandTotalPaise)}`
+                    : lang === "hi"
+                    ? `ऑर्डर करें • ${formatPaiseToInr(grandTotalPaise)}`
                     : `Place Order & Pay • ${formatPaiseToInr(grandTotalPaise)}`}
                 </button>
               </form>

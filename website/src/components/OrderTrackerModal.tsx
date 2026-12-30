@@ -99,7 +99,13 @@ export const OrderTrackerModal: React.FC<Props> = ({
         <div className="drawer-head">
           <div className="drawer-title">
             <PackageCheck size={20} />
-            <h2>{lang === "gu" ? "ઓર્ડર ટ્રેકિંગ" : "Track Orders"}</h2>
+            <h2>
+              {lang === "gu"
+                ? "ઓર્ડર ટ્રેકિંગ"
+                : lang === "hi"
+                ? "ऑर्डर ट्रैकिंग"
+                : "Track Orders"}
+            </h2>
           </div>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Close orders">
             <X size={20} />
@@ -156,6 +162,8 @@ export const OrderTrackerModal: React.FC<Props> = ({
               <p>
                 {lang === "gu"
                   ? "તમારો ઓર્ડર અહીં દેખાશે. અથવા ઉપર ઓર્ડર નંબર અને મોબાઇલના છેલ્લા ૪ આંકડા નાખીને શોધો."
+                  : lang === "hi"
+                  ? "आपका ऑर्डर यहाँ दिखेगा, या ऊपर ऑर्डर नंबर व मोबाइल के अंतिम 4 अंक डालकर खोजें।"
                   : "Place an order or enter your Order Number + last 4 digits of mobile above to track live."}
               </p>
             </div>

@@ -1,7 +1,7 @@
 {
   "firestore": [
     {
-      "database": "ai-studio-android-bajranga-a8d30720-950d-4931-863a-37425ccade8f",
+      "database": "ai-studio-android-store-3204900c-382e-40ef-9f3c-18f140f74fec",
       "rules": "firestore.rules"
     }
   ],

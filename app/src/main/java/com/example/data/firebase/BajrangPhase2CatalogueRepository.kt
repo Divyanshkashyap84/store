@@ -154,118 +154,167 @@ class BajrangPhase2CatalogueRepository(
             val uid = requireSignedInUid()
             val bizRef = businessRef(businessId)
 
-            val existingCats = bizRef.collection("categories").get().await().documents.map { it.id }.toSet()
-            val existingProds = bizRef.collection("products").get().await().documents
-            val existingSkus = existingProds.mapNotNull { it.getString("sku")?.uppercase() }.toSet()
+            val existingCatDocs = bizRef.collection("categories").get().await().documents.associateBy { it.id }
+            val existingProdDocs = bizRef.collection("products").get().await().documents
+            val existingBySku = existingProdDocs.mapNotNull { snap ->
+                val sku = snap.getString("sku")?.uppercase() ?: return@mapNotNull null
+                sku to snap
+            }.toMap()
 
-            val batch = db.batch()
+            val catBatch = db.batch()
             var categoriesCreated = 0
             CatalogSeed109.starterCategories.forEach { tmpl ->
-                if (!existingCats.contains(tmpl.id)) {
-                    val catMap = hashMapOf<String, Any>(
-                        "businessId" to businessId,
-                        "parentCategoryId" to "",
-                        "nameEn" to tmpl.nameEn,
-                        "nameGu" to tmpl.nameGu,
-                        "nameHi" to tmpl.nameHi,
-                        "slug" to tmpl.slug,
-                        "description" to tmpl.description,
-                        "imageUrl" to "",
-                        "iconName" to tmpl.iconName,
-                        "displayOrder" to tmpl.displayOrder,
-                        "isActive" to true,
-                        "isFeatured" to (tmpl.displayOrder <= 4),
-                        "websiteVisibility" to CategoryVisibility.VISIBLE.wireValue,
-                        "createdAt" to FieldValue.serverTimestamp(),
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                    batch.set(bizRef.collection("categories").document(tmpl.id), catMap)
-                    batch.set(bizRef.collection("publicCategories").document(tmpl.id), catMap)
+                val catMap = hashMapOf<String, Any>(
+                    "businessId" to businessId,
+                    "parentCategoryId" to "",
+                    "nameEn" to tmpl.nameEn,
+                    "nameGu" to tmpl.nameGu,
+                    "nameHi" to tmpl.nameHi,
+                    "slug" to tmpl.slug,
+                    "description" to tmpl.description,
+                    "imageUrl" to "",
+                    "iconName" to tmpl.iconName,
+                    "displayOrder" to tmpl.displayOrder,
+                    "isActive" to true,
+                    "isFeatured" to (tmpl.displayOrder <= 4),
+                    "websiteVisibility" to CategoryVisibility.VISIBLE.wireValue,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+                if (!existingCatDocs.containsKey(tmpl.id)) {
+                    catMap["createdAt"] = FieldValue.serverTimestamp()
+                    catBatch.set(bizRef.collection("categories").document(tmpl.id), catMap)
+                    catBatch.set(bizRef.collection("publicCategories").document(tmpl.id), catMap)
                     categoriesCreated++
                 }
+            }
+            if (categoriesCreated > 0) {
+                catBatch.commit().await()
             }
 
             var productsCreated = 0
             var skippedExisting = 0
-            CatalogSeed109.produce109.forEach { tmpl ->
-                if (existingSkus.contains(tmpl.sku.uppercase())) {
-                    skippedExisting++
-                } else {
-                    val prodId = "prod_${tmpl.sku.lowercase().replace("-", "_")}"
-                    val unitEnum = StockUnit.fromWire(tmpl.defaultUnitCode)
-                    val defaultOption = SaleOption(
-                        id = "opt_${tmpl.catalogueNumber}_1",
-                        optionName = unitEnum.wireCode,
-                        unitCode = unitEnum.wireCode,
-                        baseUnitConversion = unitEnum.defaultConversionToBase,
-                        quantityStep = 1.0,
-                        minimumSaleQty = 1.0,
-                        maximumSaleQty = 25.0,
-                        regularPricePaise = 0L,
-                        sellingPricePaise = 0L,
-                        defaultOption = true,
-                        active = true
-                    )
-                    val tokens = CatalogSearchEngine.buildNormalizedTokens(
-                        nameEn = tmpl.nameEn,
-                        nameGu = tmpl.nameGu,
-                        nameHi = tmpl.nameHi,
-                        sourceName = tmpl.sourceName,
-                        sku = tmpl.sku,
-                        aliases = tmpl.aliases
-                    )
-                    val product = CatalogProduct(
-                        id = prodId,
-                        businessId = businessId,
-                        sku = tmpl.sku,
-                        slug = CatalogSearchEngine.slugify("${tmpl.nameEn}-${tmpl.sku}"),
-                        originalCatalogueNumber = tmpl.catalogueNumber,
-                        catalogueSourceName = tmpl.sourceName,
-                        canonicalName = tmpl.nameEn,
-                        brand = "Bajrang Fresh",
-                        productType = tmpl.productType.wireValue,
-                        categoryId = tmpl.categoryId,
-                        subcategoryId = "",
-                        nameEn = tmpl.nameEn,
-                        nameGu = tmpl.nameGu,
-                        nameHi = tmpl.nameHi,
-                        shortDescEn = "",
-                        shortDescGu = "",
-                        shortDescHi = "",
-                        fullDescEn = "",
-                        fullDescGu = "",
-                        fullDescHi = "",
-                        searchAliases = tmpl.aliases,
-                        normalizedSearchTokens = tokens,
-                        baseStockUnit = unitEnum.wireCode,
-                        saleOptions = listOf(defaultOption),
-                        minSellingPricePaise = 0L,
-                        trackInventory = true,
-                        allowBackorder = false,
-                        onHandQuantity = 0.0,
-                        reservedQuantity = 0.0,
-                        availableQuantity = 0.0,
-                        lowStockThreshold = 5.0,
-                        featured = false,
-                        active = true,
-                        needsReview = tmpl.needsReview,
-                        reviewNote = tmpl.reviewNote,
-                        publicationStatus = PublicationStatus.DRAFT.wireValue,
-                        websiteVisibility = WebsiteVisibility.HIDDEN.wireValue,
-                        sortOrder = tmpl.catalogueNumber,
-                        version = 1L,
-                        createdBy = uid,
-                        updatedBy = uid
-                    )
-                    val prodMap = productToFirestoreMap(product, isCreate = true, actorUid = uid)
-                    batch.set(bizRef.collection("products").document(prodId), prodMap)
-                    productsCreated++
+
+            CatalogSeed109.produce109.chunked(35).forEach { chunk ->
+                val batch = db.batch()
+                var ops = 0
+                chunk.forEach { tmpl ->
+                    val existingSnap = existingBySku[tmpl.sku.uppercase()]
+                    val existingMinPrice = existingSnap?.getLong("minSellingPricePaise") ?: 0L
+                    val existingImg = existingSnap?.getString("primaryImageDataUri").orEmpty()
+                    val shouldHydrateExisting = existingSnap != null && (existingMinPrice <= 0L && existingImg.isBlank())
+
+                    if (existingSnap != null && !shouldHydrateExisting) {
+                        skippedExisting++
+                    } else {
+                        val prodId = existingSnap?.id ?: "prod_${tmpl.sku.lowercase().replace("-", "_")}"
+                        val unitEnum = StockUnit.fromWire(tmpl.defaultUnitCode)
+                        val saleOpts = tmpl.buildSaleOptions()
+                        val minSellPrice = saleOpts.filter { it.active && it.sellingPricePaise > 0L }
+                            .minOfOrNull { it.sellingPricePaise } ?: tmpl.baseSellingPricePaise
+                        val tokens = CatalogSearchEngine.buildNormalizedTokens(
+                            nameEn = tmpl.nameEn,
+                            nameGu = tmpl.nameGu,
+                            nameHi = tmpl.nameHi,
+                            sourceName = tmpl.sourceName,
+                            sku = tmpl.sku,
+                            aliases = tmpl.aliases
+                        )
+                        val stockQty = tmpl.startingStock
+                        val existingVersion = existingSnap?.getLong("version") ?: 0L
+                        val product = CatalogProduct(
+                            id = prodId,
+                            businessId = businessId,
+                            sku = tmpl.sku,
+                            slug = CatalogSearchEngine.slugify("${tmpl.nameEn}-${tmpl.sku}"),
+                            originalCatalogueNumber = tmpl.catalogueNumber,
+                            catalogueSourceName = tmpl.sourceName,
+                            canonicalName = tmpl.nameEn,
+                            brand = "Bajrang Fresh",
+                            productType = tmpl.productType.wireValue,
+                            categoryId = tmpl.categoryId,
+                            subcategoryId = "",
+                            nameEn = tmpl.nameEn,
+                            nameGu = tmpl.nameGu,
+                            nameHi = tmpl.nameHi,
+                            shortDescEn = "Fresh ${tmpl.nameEn} handpicked daily at Vastral, Ahmedabad.",
+                            shortDescGu = "વસ્ત્રાલ, અમદાવાદમાં દરરોજ તાજા ${tmpl.nameGu}.",
+                            shortDescHi = "वस्त्राल, अहमदाबाद में प्रतिदिन ताज़ा ${tmpl.nameHi}.",
+                            fullDescEn = "",
+                            fullDescGu = "",
+                            fullDescHi = "",
+                            searchAliases = tmpl.aliases,
+                            normalizedSearchTokens = tokens,
+                            baseStockUnit = unitEnum.wireCode,
+                            saleOptions = saleOpts,
+                            minSellingPricePaise = minSellPrice,
+                            trackInventory = true,
+                            allowBackorder = false,
+                            onHandQuantity = stockQty,
+                            reservedQuantity = 0.0,
+                            availableQuantity = stockQty,
+                            lowStockThreshold = tmpl.lowStockThreshold,
+                            featured = tmpl.featured,
+                            active = true,
+                            needsReview = tmpl.needsReview,
+                            reviewNote = tmpl.reviewNote,
+                            publicationStatus = PublicationStatus.PUBLISHED.wireValue,
+                            websiteVisibility = WebsiteVisibility.VISIBLE.wireValue,
+                            sortOrder = tmpl.catalogueNumber,
+                            version = existingVersion + 1L,
+                            primaryImageId = "cdn_${tmpl.sku.lowercase()}",
+                            primaryImageDataUri = tmpl.imageUrl,
+                            createdBy = uid,
+                            updatedBy = uid
+                        )
+                        val prodMap = productToFirestoreMap(
+                            product = product,
+                            isCreate = existingSnap == null,
+                            actorUid = uid
+                        )
+                        if (existingSnap == null) {
+                            batch.set(bizRef.collection("products").document(prodId), prodMap)
+                        } else {
+                            batch.update(bizRef.collection("products").document(prodId), prodMap)
+                        }
+                        batch.set(
+                            bizRef.collection("publicCatalog").document(prodId),
+                            publicProductMap(product, actorUid = uid)
+                        )
+                        if (existingSnap == null && stockQty > 0.0) {
+                            val movId = "mov_seed_${tmpl.sku.lowercase().replace("-", "_")}"
+                            batch.set(
+                                bizRef.collection("inventoryMovements").document(movId),
+                                mapOf(
+                                    "businessId" to businessId,
+                                    "productId" to prodId,
+                                    "productName" to product.nameEn.take(120),
+                                    "sku" to product.sku,
+                                    "movementType" to MovementType.INITIAL_STOCK.wireValue,
+                                    "quantityDelta" to stockQty,
+                                    "previousQuantity" to 0.0,
+                                    "resultingQuantity" to stockQty,
+                                    "stockUnit" to product.baseStockUnit,
+                                    "adjustmentReason" to "Official 109-item opening inventory",
+                                    "referenceId" to "",
+                                    "performedBy" to uid,
+                                    "performedByName" to actorProfile.fullName.ifBlank { actorProfile.operatorUsername }.take(80),
+                                    "createdAt" to FieldValue.serverTimestamp()
+                                )
+                            )
+                        }
+                        productsCreated++
+                        ops++
+                    }
+                }
+                if (ops > 0) {
+                    batch.commit().await()
                 }
             }
 
             if (categoriesCreated > 0 || productsCreated > 0) {
+                val logBatch = db.batch()
                 addAuditLogToBatch(
-                    batch = batch,
+                    batch = logBatch,
                     businessId = businessId,
                     actorUid = uid,
                     actorProfile = actorProfile,
@@ -280,7 +329,7 @@ class BajrangPhase2CatalogueRepository(
                         "skippedExisting" to skippedExisting.toString()
                     )
                 )
-                batch.commit().await()
+                logBatch.commit().await()
             }
 
             Result.success(Seed109Result(categoriesCreated, productsCreated, skippedExisting))
