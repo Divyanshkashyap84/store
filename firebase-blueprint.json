@@ -1,0 +1,903 @@
+{
+  "entities": {
+    "UserDirectoryEntry": {
+      "title": "UserDirectoryEntry",
+      "description": "Maps an authenticated Firebase Auth UID to its active business tenant and verified email.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "businessId": { "type": "string" },
+        "email": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "businessId", "email", "createdAt", "updatedAt"]
+    },
+    "Business": {
+      "title": "Business",
+      "description": "Core business tenant record (e.g. BAJRANG VEGETABLE).",
+      "type": "object",
+      "properties": {
+        "businessName": { "type": "string" },
+        "legalName": { "type": "string" },
+        "slug": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "SUSPENDED"] },
+        "ownerUserId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["businessName", "legalName", "slug", "status", "ownerUserId", "createdAt", "updatedAt"]
+    },
+    "BusinessSettings": {
+      "title": "BusinessSettings",
+      "description": "Business identity, bilingual contact/address details, logo asset, timezone, and language preferences.",
+      "type": "object",
+      "properties": {
+        "businessId": { "type": "string" },
+        "businessName": { "type": "string" },
+        "gujaratiBusinessName": { "type": "string" },
+        "mobile": { "type": "string" },
+        "whatsapp": { "type": "string" },
+        "instagram": { "type": "string" },
+        "englishAddress": { "type": "string" },
+        "gujaratiAddress": { "type": "string" },
+        "logoUrl": { "type": "string" },
+        "timezone": { "type": "string" },
+        "preferredLanguage": { "type": "string", "enum": ["en", "gu", "hi", "en_gu"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "businessId", "businessName", "gujaratiBusinessName", "mobile", "whatsapp",
+        "instagram", "englishAddress", "gujaratiAddress", "timezone", "preferredLanguage",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "Profile": {
+      "title": "Profile",
+      "description": "Staff or owner profile linked to a Firebase Auth UID or shop counter operator account.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "businessId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "email": { "type": "string" },
+        "mobileNumber": { "type": "string" },
+        "avatarUrl": { "type": "string" },
+        "accountStatus": { "type": "string", "enum": ["ACTIVE", "DISABLED"] },
+        "operatorUsername": { "type": "string" },
+        "operatorPasscodeHash": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "businessId", "fullName", "email", "mobileNumber",
+        "accountStatus", "operatorUsername", "operatorPasscodeHash", "createdAt", "updatedAt"
+      ]
+    },
+    "BusinessMembership": {
+      "title": "BusinessMembership",
+      "description": "Role-based access membership binding a user to a business with server-enforced roles and permission overrides.",
+      "type": "object",
+      "properties": {
+        "businessId": { "type": "string" },
+        "userId": { "type": "string" },
+        "role": { "type": "string", "enum": ["OWNER", "MANAGER", "CATALOG_STAFF", "READ_ONLY"] },
+        "permissionOverrides": { "type": "object" },
+        "membershipStatus": { "type": "string", "enum": ["ACTIVE", "SUSPENDED", "REVOKED"] },
+        "inviteId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["businessId", "userId", "role", "permissionOverrides", "membershipStatus", "createdAt", "updatedAt"]
+    },
+    "StaffInvite": {
+      "title": "StaffInvite",
+      "description": "Owner-issued staff invitation allowing authorized Google Sign-In accounts to join with a pre-assigned role.",
+      "type": "object",
+      "properties": {
+        "businessId": { "type": "string" },
+        "businessName": { "type": "string" },
+        "email": { "type": "string" },
+        "fullName": { "type": "string" },
+        "mobileNumber": { "type": "string" },
+        "role": { "type": "string", "enum": ["OWNER", "MANAGER", "CATALOG_STAFF", "READ_ONLY"] },
+        "permissionOverrides": { "type": "object" },
+        "inviteStatus": { "type": "string", "enum": ["PENDING", "CLAIMED", "REVOKED"] },
+        "invitedByUserId": { "type": "string" },
+        "claimedByUserId": { "type": "string" },
+        "operatorUsername": { "type": "string" },
+        "operatorPasscodeHash": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "businessId", "businessName", "email", "fullName", "mobileNumber", "role",
+        "permissionOverrides", "inviteStatus", "invitedByUserId", "operatorUsername",
+        "operatorPasscodeHash", "createdAt", "updatedAt"
+      ]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable administrative, catalogue, price, stock & security activity log entry.",
+      "type": "object",
+      "properties": {
+        "businessId": { "type": "string" },
+        "actorUserId": { "type": "string" },
+        "actorName": { "type": "string" },
+        "actorRole": { "type": "string", "enum": ["OWNER", "MANAGER", "CATALOG_STAFF", "READ_ONLY"] },
+        "action": { "type": "string" },
+        "entityType": { "type": "string" },
+        "entityId": { "type": "string" },
+        "previousValues": { "type": "object" },
+        "newValues": { "type": "object" },
+        "reason": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "businessId", "actorUserId", "actorName", "actorRole", "action",
+        "entityType", "entityId", "previousValues", "newValues", "createdAt"
+      ]
+    },
+    "ProductCategory": {
+      "title": "ProductCategory",
+      "description": "Hierarchical trilingual produce category with ordering, active status, and website visibility.",
+      "type": "object",
+      "properties": {
+        "businessId": { "type": "string" },
+        "parentCategoryId": { "type": "string" },
+        "nameEn": { "type": "string" },
+        "nameGu": { "type": "string" },
+        "nameHi": { "type": "string" },
+        "slug": { "type": "string" },
+        "description": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "iconName": { "type": "string" },
+        "displayOrder": { "type": "integer" },
+        "isActive": { "type": "boolean" },
+        "isFeatured": { "type": "boolean" },
+        "websiteVisibility": { "type": "string", "enum": ["VISIBLE", "HIDDEN"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "businessId", "parentCategoryId", "nameEn", "nameGu", "nameHi", "slug",
+        "displayOrder", "isActive", "isFeatured", "websiteVisibility", "createdAt", "updatedAt"
+      ]
+    },
+    "CatalogProduct": {
+      "title": "CatalogProduct",
+      "description": "Master product entity with trilingual fields, normalized search tokens, multi-unit paise pricing, inventory balance, optimistic version lock, and publication/visibility states.",
+      "type": "object",
+      "properties": {
+        "businessId": { "type": "string" },
+        "sku": { "type": "string" },
+        "slug": { "type": "string" },
+        "originalCatalogueNumber": { "type": "integer" },
+        "catalogueSourceName": { "type": "string" },
+        "canonicalName": { "type": "string" },
+        "brand": { "type": "string" },
+        "productType": { "type": "string", "enum": ["VEGETABLE", "FRUIT", "LEAFY", "ROOT", "SEASONAL", "EXOTIC", "PACKAGED", "OTHER"] },
+        "categoryId": { "type": "string" },
+        "subcategoryId": { "type": "string" },
+        "nameEn": { "type": "string" },
+        "nameGu": { "type": "string" },
+        "nameHi": { "type": "string" },
+        "shortDescEn": { "type": "string" },
+        "shortDescGu": { "type": "string" },
+        "shortDescHi": { "type": "string" },
+        "fullDescEn": { "type": "string" },
+        "fullDescGu": { "type": "string" },
+        "fullDescHi": { "type": "string" },
+        "searchAliases": { "type": "array", "items": { "type": "string" } },
+        "normalizedSearchTokens": { "type": "array", "items": { "type": "string" } },
+        "baseStockUnit": { "type": "string" },
+        "saleOptions": { "type": "array" },
+        "minSellingPricePaise": { "type": "integer" },
+        "trackInventory": { "type": "boolean" },
+        "allowBackorder": { "type": "boolean" },
+        "onHandQuantity": { "type": "number" },
+        "reservedQuantity": { "type": "number" },
+        "availableQuantity": { "type": "number" },
+        "lowStockThreshold": { "type": "number" },
+        "isFeatured": { "type": "boolean" },
+        "isActive": { "type": "boolean" },
+        "needsReview": { "type": "boolean" },
+        "reviewNote": { "type": "string" },
+        "publicationStatus": { "type": "string", "enum": ["DRAFT", "PUBLISHED", "ARCHIVED"] },
+        "websiteVisibility": { "type": "string", "enum": ["VISIBLE", "HIDDEN", "SCHEDULED"] },
+        "visibleFromMs": { "type": "integer" },
+        "visibleUntilMs": { "type": "integer" },
+        "sortOrder": { "type": "integer" },
+        "version": { "type": "integer" },
+        "primaryImageId": { "type": "string" },
+        "primaryImageDataUri": { "type": "string" },
+        "galleryMediaIds": { "type": "array", "items": { "type": "string" } },
+        "createdBy": { "type": "string" },
+        "updatedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "archivedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "businessId", "sku", "slug", "canonicalName", "productType", "categoryId",
+        "nameEn", "nameGu", "nameHi", "baseStockUnit", "saleOptions", "minSellingPricePaise",
+        "trackInventory", "allowBackorder", "onHandQuantity", "reservedQuantity", "availableQuantity",
+        "lowStockThreshold", "isFeatured", "isActive", "needsReview", "publicationStatus",
+        "websiteVisibility", "sortOrder", "version", "createdBy", "updatedBy", "createdAt", "updatedAt"
+      ]
+    },
+    "ProductMediaAsset": {
+      "title": "ProductMediaAsset",
+      "description": "Reusable business-scoped product image stored as optimized WebP/JPEG data URI with alt text and references.",
+      "type": "object",
+      "properties": {
+        "businessId": { "type": "string" },
+        "productId": { "type": "string" },
+        "linkedProductIds": { "type": "array", "items": { "type": "string" } },
+        "storagePath": { "type": "string" },
+        "dataUri": { "type": "string" },
+        "mediaType": { "type": "string" },
+        "fileSizeBytes": { "type": "integer" },
+        "displayOrder": { "type": "integer" },
+        "altText": { "type": "string" },
+        "isPrimary": { "type": "boolean" },
+        "uploadedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "businessId", "storagePath", "dataUri", "mediaType", "fileSizeBytes",
+        "displayOrder", "altText", "isPrimary", "uploadedBy", "createdAt", "updatedAt"
+      ]
+    },
+    "InventoryMovement": {
+      "title": "InventoryMovement",
+      "description": "Immutable stock movement ledger recording every inventory balance change.",
+      "type": "object",
+      "properties": {
+        "businessId": { "type": "string" },
+        "productId": { "type": "string" },
+        "productName": { "type": "string" },
+        "sku": { "type": "string" },
+        "movementType": { "type": "string", "enum": ["INITIAL_STOCK", "STOCK_ADDITION", "STOCK_REDUCTION", "CORRECTION", "DAMAGED_GOODS", "EXPIRED_GOODS", "RECONCILIATION"] },
+        "quantityDelta": { "type": "number" },
+        "previousQuantity": { "type": "number" },
+        "resultingQuantity": { "type": "number" },
+        "stockUnit": { "type": "string" },
+        "adjustmentReason": { "type": "string" },
+        "referenceId": { "type": "string" },
+        "performedBy": { "type": "string" },
+        "performedByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "businessId", "productId", "productName", "sku", "movementType",
+        "quantityDelta", "previousQuantity", "resultingQuantity", "stockUnit",
+        "adjustmentReason", "performedBy", "performedByName", "createdAt"
+      ]
+    },
+    "PriceHistoryEntry": {
+      "title": "PriceHistoryEntry",
+      "description": "Immutable exact-paise price change history record.",
+      "type": "object",
+      "properties": {
+        "businessId": { "type": "string" },
+        "productId": { "type": "string" },
+        "productName": { "type": "string" },
+        "sku": { "type": "string" },
+        "saleOptionId": { "type": "string" },
+        "optionName": { "type": "string" },
+        "oldRegularPricePaise": { "type": "integer" },
+        "newRegularPricePaise": { "type": "integer" },
+        "oldSellingPricePaise": { "type": "integer" },
+        "newSellingPricePaise": { "type": "integer" },
+        "changeReason": { "type": "string" },
+        "changedBy": { "type": "string" },
+        "changedByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "businessId", "productId", "productName", "sku", "saleOptionId", "optionName",
+        "oldRegularPricePaise", "newRegularPricePaise", "oldSellingPricePaise",
+        "newSellingPricePaise", "changeReason", "changedBy", "changedByName", "createdAt"
+      ]
+    },
+    "MerchantQrVersion": {
+      "title": "MerchantQrVersion",
+      "description": "Immutable versioned static UPI merchant QR record with cryptographic hash and owner verification state.",
+      "type": "object",
+      "properties": {
+        "businessId": { "type": "string" },
+        "versionNumber": { "type": "integer" },
+        "originalAssetFilename": { "type": "string" },
+        "assetSourceType": { "type": "string" },
+        "qrImageDataUri": { "type": "string" },
+        "fileSha256": { "type": "string" },
+        "decodedPayload": { "type": "string" },
+        "merchantName": { "type": "string" },
+        "merchantVpa": { "type": "string" },
+        "currency": { "type": "string" },
+        "embeddedAmountPaise": { "type": "integer" },
+        "hasFixedAmount": { "type": "boolean" },
+        "qrFormat": { "type": "string" },
+        "qrReadability": { "type": "string" },
+        "validationStatus": { "type": "string" },
+        "ownerApprovalStatus": { "type": "string" },
+        "qrStatus": { "type": "string", "enum": ["PENDING_APPROVAL", "ACTIVE", "INACTIVE", "REPLACED", "ARCHIVED"] },
+        "uploadedBy": { "type": "string" },
+        "approvedBy": { "type": "string" },
+        "approvedAt": { "type": "string", "format": "date-time" },
+        "activatedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["businessId", "versionNumber", "originalAssetFilename", "fileSha256", "decodedPayload", "merchantName", "merchantVpa", "qrStatus", "uploadedBy", "createdAt", "updatedAt"]
+    },
+    "MerchantPaymentSettings": {
+      "title": "MerchantPaymentSettings",
+      "description": "Owner-controlled static UPI QR configuration, dynamic freshness thresholds, screening toggles, and dual-approval limits.",
+      "type": "object",
+      "properties": {
+        "businessId": { "type": "string" },
+        "activeQrVersionId": { "type": "string" },
+        "merchantDisplayName": { "type": "string" },
+        "merchantVpa": { "type": "string" },
+        "paymentInstructions": { "type": "string" },
+        "freshnessThresholdSeconds": { "type": "integer" },
+        "maximumSubmissionAgeSeconds": { "type": "integer" },
+        "timestampToleranceSeconds": { "type": "integer" },
+        "ocrEnabled": { "type": "boolean" },
+        "aiScreeningEnabled": { "type": "boolean" },
+        "duplicateCheckEnabled": { "type": "boolean" },
+        "exactImageMatchingEnabled": { "type": "boolean" },
+        "perceptualImageMatchingEnabled": { "type": "boolean" },
+        "metadataScreeningEnabled": { "type": "boolean" },
+        "highRiskReviewRequired": { "type": "boolean" },
+        "dualApprovalEnabled": { "type": "boolean" },
+        "dualApprovalThresholdPaise": { "type": "integer" },
+        "evidenceRetentionDays": { "type": "integer" },
+        "customerRetryLimit": { "type": "integer" },
+        "maxUploadSizeBytes": { "type": "integer" },
+        "paymentSubmissionEnabled": { "type": "boolean" },
+        "notifyOnNewSubmission": { "type": "boolean" },
+        "notifyOnMismatch": { "type": "boolean" },
+        "notifyOnDuplicate": { "type": "boolean" },
+        "notifyOnHighRisk": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["businessId", "merchantDisplayName", "merchantVpa", "freshnessThresholdSeconds", "maximumSubmissionAgeSeconds", "paymentSubmissionEnabled", "createdAt", "updatedAt"]
+    },
+    "PaymentIntent": {
+      "title": "PaymentIntent",
+      "description": "Backend-authoritative customer payment intent linked to an order reference and fixed active QR version.",
+      "type": "object",
+      "properties": {
+        "businessId": { "type": "string" },
+        "orderId": { "type": "string" },
+        "orderReference": { "type": "string" },
+        "orderStatus": { "type": "string" },
+        "customerUserId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerMobileMasked": { "type": "string" },
+        "expectedAmountPaise": { "type": "integer" },
+        "currency": { "type": "string" },
+        "merchantQrVersionId": { "type": "string" },
+        "expectedMerchantName": { "type": "string" },
+        "expectedMerchantVpa": { "type": "string" },
+        "status": { "type": "string" },
+        "retryCount": { "type": "integer" },
+        "latestSubmissionId": { "type": "string" },
+        "orderCreatedAt": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["businessId", "orderReference", "expectedAmountPaise", "currency", "merchantQrVersionId", "status", "createdAt", "updatedAt"]
+    },
+    "PaymentSubmission": {
+      "title": "PaymentSubmission",
+      "description": "Customer-submitted payment screenshot evidence, cryptographic/perceptual hashes, and verification lifecycle state.",
+      "type": "object",
+      "properties": {
+        "businessId": { "type": "string" },
+        "paymentIntentId": { "type": "string" },
+        "orderReference": { "type": "string" },
+        "customerUserId": { "type": "string" },
+        "customerNameSnapshot": { "type": "string" },
+        "claimedPayerName": { "type": "string" },
+        "claimedTransactionReference": { "type": "string" },
+        "claimedAmountPaise": { "type": "integer" },
+        "expectedAmountPaise": { "type": "integer" },
+        "expectedMerchantName": { "type": "string" },
+        "expectedMerchantVpa": { "type": "string" },
+        "originalFilename": { "type": "string" },
+        "fileFormat": { "type": "string" },
+        "fileSizeBytes": { "type": "integer" },
+        "imageWidth": { "type": "integer" },
+        "imageHeight": { "type": "integer" },
+        "originalEvidenceDataUri": { "type": "string" },
+        "screenshotSha256": { "type": "string" },
+        "screenshotPerceptualHash": { "type": "string" },
+        "exifTimestamp": { "type": "string" },
+        "exifSoftware": { "type": "string" },
+        "exifDevice": { "type": "string" },
+        "reportedPaymentAt": { "type": "string", "format": "date-time" },
+        "serverReceivedAt": { "type": "string", "format": "date-time" },
+        "orderCreatedAt": { "type": "string", "format": "date-time" },
+        "submissionStatus": { "type": "string" },
+        "riskLevel": { "type": "string" },
+        "freshnessBucket": { "type": "string" },
+        "duplicateStatus": { "type": "string" },
+        "firstApprovedByUserId": { "type": "string" },
+        "firstApprovedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["businessId", "paymentIntentId", "orderReference", "expectedAmountPaise", "screenshotSha256", "screenshotPerceptualHash", "submissionStatus", "createdAt", "updatedAt"]
+    },
+    "PaymentExtraction": {
+      "title": "PaymentExtraction",
+      "description": "Structured OCR extraction output, field-level confidence, and separate human corrections.",
+      "type": "object",
+      "properties": {
+        "businessId": { "type": "string" },
+        "submissionId": { "type": "string" },
+        "ocrEngine": { "type": "string" },
+        "ocrEngineVersion": { "type": "string" },
+        "transactionSuccessStatus": { "type": "string" },
+        "extractedAmountPaise": { "type": "integer" },
+        "extractedMerchantName": { "type": "string" },
+        "extractedMerchantVpa": { "type": "string" },
+        "extractedPayerName": { "type": "string" },
+        "extractedTransactionReference": { "type": "string" },
+        "extractedUtrOrRrn": { "type": "string" },
+        "extractedUpiAppName": { "type": "string" },
+        "extractedPaymentAt": { "type": "string", "format": "date-time" },
+        "extractedCurrency": { "type": "string" },
+        "overallConfidence": { "type": "number" },
+        "fieldConfidence": { "type": "object" },
+        "humanCorrections": { "type": "object" },
+        "rawOcrTextSecure": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["businessId", "submissionId", "ocrEngine", "ocrEngineVersion", "extractedTransactionReference", "extractedCurrency", "createdAt"]
+    },
+    "PaymentReferenceRegistryEntry": {
+      "title": "PaymentReferenceRegistryEntry",
+      "description": "Business-wide historical transaction reference index tracking prior submissions, rejections, and verified orders.",
+      "type": "object",
+      "properties": {
+        "businessId": { "type": "string" },
+        "normalizedReference": { "type": "string" },
+        "rawReference": { "type": "string" },
+        "referenceType": { "type": "string" },
+        "paymentNetwork": { "type": "string" },
+        "paymentSubmissionId": { "type": "string" },
+        "paymentIntentId": { "type": "string" },
+        "orderReference": { "type": "string" },
+        "verifiedTransactionId": { "type": "string" },
+        "referenceStatus": { "type": "string" },
+        "firstSeenAt": { "type": "string", "format": "date-time" },
+        "lastSeenAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["businessId", "normalizedReference", "paymentSubmissionId", "referenceStatus", "firstSeenAt", "lastSeenAt"]
+    },
+    "ConfirmedTransactionLock": {
+      "title": "ConfirmedTransactionLock",
+      "description": "Authoritative business-scoped uniqueness lock guaranteeing a merchant transaction reference can never pay two orders.",
+      "type": "object",
+      "properties": {
+        "businessId": { "type": "string" },
+        "normalizedReference": { "type": "string" },
+        "paymentIntentId": { "type": "string" },
+        "submissionId": { "type": "string" },
+        "orderReference": { "type": "string" },
+        "confirmedAmountPaise": { "type": "integer" },
+        "confirmationId": { "type": "string" },
+        "confirmedBy": { "type": "string" },
+        "confirmedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["businessId", "normalizedReference", "paymentIntentId", "submissionId", "confirmedAmountPaise", "confirmationId", "confirmedBy", "confirmedAt"]
+    },
+    "PaymentRiskAssessment": {
+      "title": "PaymentRiskAssessment",
+      "description": "Explainable two-layer risk evaluation storing deterministic rule facts and advisory AI screening separately.",
+      "type": "object",
+      "properties": {
+        "businessId": { "type": "string" },
+        "submissionId": { "type": "string" },
+        "deterministicChecks": { "type": "object" },
+        "aiAssessment": { "type": "object" },
+        "riskLevel": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+        "reasonCodes": { "type": "array", "items": { "type": "string" } },
+        "signals": { "type": "array", "items": { "type": "string" } },
+        "recommendedAction": { "type": "string" },
+        "aiExplanation": { "type": "string" },
+        "engineVersion": { "type": "string" },
+        "humanReviewOutcome": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["businessId", "submissionId", "deterministicChecks", "aiAssessment", "riskLevel", "reasonCodes", "engineVersion", "createdAt"]
+    },
+    "MerchantTransactionConfirmation": {
+      "title": "MerchantTransactionConfirmation",
+      "description": "Immutable merchant-side verification record capturing independent UPI app or bank credit confirmation.",
+      "type": "object",
+      "properties": {
+        "businessId": { "type": "string" },
+        "paymentIntentId": { "type": "string" },
+        "submissionId": { "type": "string" },
+        "merchantReference": { "type": "string" },
+        "confirmedAmountPaise": { "type": "integer" },
+        "transactionDate": { "type": "string" },
+        "transactionTime": { "type": "string" },
+        "confirmationSource": { "type": "string" },
+        "merchantAccountConfirmed": { "type": "boolean" },
+        "verificationNotes": { "type": "string" },
+        "verifiedBy": { "type": "string" },
+        "verifiedByName": { "type": "string" },
+        "secondApproverUserId": { "type": "string" },
+        "secondApproverName": { "type": "string" },
+        "verifiedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["businessId", "paymentIntentId", "submissionId", "merchantReference", "confirmedAmountPaise", "confirmationSource", "merchantAccountConfirmed", "verifiedBy", "verifiedAt", "createdAt"]
+    },
+    "PaymentVerificationEvent": {
+      "title": "PaymentVerificationEvent",
+      "description": "Append-only state machine transition, access logging, and decision history record.",
+      "type": "object",
+      "properties": {
+        "businessId": { "type": "string" },
+        "paymentIntentId": { "type": "string" },
+        "paymentSubmissionId": { "type": "string" },
+        "previousStatus": { "type": "string" },
+        "newStatus": { "type": "string" },
+        "action": { "type": "string" },
+        "reason": { "type": "string" },
+        "actorUserId": { "type": "string" },
+        "actorName": { "type": "string" },
+        "eventTimestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["businessId", "paymentIntentId", "paymentSubmissionId", "action", "actorUserId", "eventTimestamp"]
+    },
+    "PaymentEvidenceDuplicate": {
+      "title": "PaymentEvidenceDuplicate",
+      "description": "Exact SHA-256 or perceptual dHash duplicate evidence match link.",
+      "type": "object",
+      "properties": {
+        "businessId": { "type": "string" },
+        "currentSubmissionId": { "type": "string" },
+        "matchedSubmissionId": { "type": "string" },
+        "duplicateType": { "type": "string" },
+        "similarityScore": { "type": "number" },
+        "investigationStatus": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["businessId", "currentSubmissionId", "matchedSubmissionId", "duplicateType", "similarityScore", "investigationStatus", "createdAt"]
+    },
+    "PaymentReconciliationImport": {
+      "title": "PaymentReconciliationImport",
+      "description": "Official merchant UPI or bank CSV statement reconciliation import summary.",
+      "type": "object",
+      "properties": {
+        "businessId": { "type": "string" },
+        "filename": { "type": "string" },
+        "fileSha256": { "type": "string" },
+        "importedBy": { "type": "string" },
+        "importedByName": { "type": "string" },
+        "importStatus": { "type": "string" },
+        "recordsProcessed": { "type": "integer" },
+        "recordsMatched": { "type": "integer" },
+        "recordsUnmatched": { "type": "integer" },
+        "mismatchCount": { "type": "integer" },
+        "duplicateReferenceCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["businessId", "filename", "fileSha256", "importedBy", "importStatus", "recordsProcessed", "recordsMatched", "recordsUnmatched", "createdAt"]
+    },
+    "OrderSettings": {
+      "title": "OrderSettings",
+      "description": "Owner-configured pickup, delivery, reservation timeout, GST tax toggle, holidays, and post-payment confirmation policy.",
+      "type": "object",
+      "properties": {
+        "businessId": { "type": "string" },
+        "pickupEnabled": { "type": "boolean" },
+        "deliveryEnabled": { "type": "boolean" },
+        "autoConfirmAfterVerifiedPayment": { "type": "boolean" },
+        "reservationTimeoutMinutes": { "type": "integer" },
+        "gstTaxEnabled": { "type": "boolean" },
+        "gstPercentBps": { "type": "integer" },
+        "gstin": { "type": "string" },
+        "storeHoursSummary": { "type": "string" },
+        "holidayDatesIso": { "type": "array", "items": { "type": "string" } },
+        "allowCancellationBeforePrep": { "type": "boolean" },
+        "allowSubstitutions": { "type": "boolean" },
+        "allowWeightAdjustments": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["businessId", "pickupEnabled", "deliveryEnabled", "autoConfirmAfterVerifiedPayment", "updatedAt"]
+    },
+    "DeliveryZone": {
+      "title": "DeliveryZone",
+      "description": "Owner-configured local Ahmedabad/Vastral delivery zone with fee, minimum order, and free-delivery threshold in paise.",
+      "type": "object",
+      "properties": {
+        "businessId": { "type": "string" },
+        "zoneName": { "type": "string" },
+        "areaSummary": { "type": "string" },
+        "minOrderPaise": { "type": "integer" },
+        "deliveryFeePaise": { "type": "integer" },
+        "freeDeliveryThresholdPaise": { "type": "integer" },
+        "estimatedWindowMinutes": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["businessId", "zoneName", "minOrderPaise", "deliveryFeePaise", "freeDeliveryThresholdPaise", "updatedAt"]
+    },
+    "FulfilmentSlot": {
+      "title": "FulfilmentSlot",
+      "description": "Capacity-controlled pickup or delivery time slot.",
+      "type": "object",
+      "properties": {
+        "businessId": { "type": "string" },
+        "fulfilmentType": { "type": "string", "enum": ["PICKUP", "DELIVERY"] },
+        "dateIso": { "type": "string" },
+        "windowLabel": { "type": "string" },
+        "maxOrders": { "type": "integer" },
+        "reservedOrders": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["businessId", "fulfilmentType", "dateIso", "windowLabel", "maxOrders", "reservedOrders", "updatedAt"]
+    },
+    "CustomerRecord": {
+      "title": "CustomerRecord",
+      "description": "Normalized customer profile with saved addresses, verified order counts, and lifetime verified spend.",
+      "type": "object",
+      "properties": {
+        "businessId": { "type": "string" },
+        "userId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "mobile": { "type": "string" },
+        "email": { "type": "string" },
+        "savedAddresses": { "type": "array", "items": { "type": "string" } },
+        "defaultAddress": { "type": "string" },
+        "totalOrders": { "type": "integer" },
+        "verifiedOrdersCount": { "type": "integer" },
+        "lifetimeVerifiedSpendPaise": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["businessId", "fullName", "mobile", "totalOrders", "verifiedOrdersCount", "lifetimeVerifiedSpendPaise", "updatedAt"]
+    },
+    "OrderRecord": {
+      "title": "OrderRecord",
+      "description": "Authoritative grocery order with strict separation between paymentStatus and orderStatus, immutable paise snapshots, and tracking verification.",
+      "type": "object",
+      "properties": {
+        "businessId": { "type": "string" },
+        "orderNumber": { "type": "string" },
+        "idempotencyKey": { "type": "string" },
+        "customerId": { "type": "string" },
+        "customerUserId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerMobile": { "type": "string" },
+        "fulfilmentType": { "type": "string", "enum": ["PICKUP", "DELIVERY"] },
+        "orderStatus": { "type": "string" },
+        "paymentStatus": { "type": "string" },
+        "paymentIntentId": { "type": "string" },
+        "verifiedTransactionRef": { "type": "string" },
+        "publicTrackingTokenHash": { "type": "string" },
+        "subtotalPaise": { "type": "integer" },
+        "deliveryFeePaise": { "type": "integer" },
+        "discountPaise": { "type": "integer" },
+        "taxPaise": { "type": "integer" },
+        "grandTotalPaise": { "type": "integer" },
+        "verifiedPaidPaise": { "type": "integer" },
+        "balanceDuePaise": { "type": "integer" },
+        "currency": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["businessId", "orderNumber", "customerId", "customerName", "customerMobile", "fulfilmentType", "orderStatus", "paymentStatus", "subtotalPaise", "deliveryFeePaise", "discountPaise", "taxPaise", "grandTotalPaise", "verifiedPaidPaise", "balanceDuePaise", "currency", "createdAt", "updatedAt"]
+    },
+    "OrderReservationRecord": {
+      "title": "OrderReservationRecord",
+      "description": "Transactional inventory reservation record tracking active holds, commits, and releases.",
+      "type": "object",
+      "properties": {
+        "businessId": { "type": "string" },
+        "orderId": { "type": "string" },
+        "orderNumber": { "type": "string" },
+        "status": { "type": "string" },
+        "expiresAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["businessId", "orderId", "orderNumber", "status", "expiresAtMs", "createdAt", "updatedAt"]
+    },
+    "RefundRequestRecord": {
+      "title": "RefundRequestRecord",
+      "description": "Manual merchant refund tracking requiring an outgoing refund reference before completing REFUNDED status.",
+      "type": "object",
+      "properties": {
+        "businessId": { "type": "string" },
+        "orderId": { "type": "string" },
+        "orderNumber": { "type": "string" },
+        "refundAmountPaise": { "type": "integer" },
+        "refundStatus": { "type": "string" },
+        "outgoingRefundReference": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["businessId", "orderId", "orderNumber", "refundAmountPaise", "refundStatus", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/userDirectory/{uid}": {
+      "schema": { "$ref": "#/entities/UserDirectoryEntry" },
+      "description": "Per-user directory lookup to resolve the signed-in user's business tenant."
+    },
+    "/pendingInvites/{inviteId}": {
+      "schema": { "$ref": "#/entities/StaffInvite" },
+      "description": "Pending and claimed staff invitations issued by business owners."
+    },
+    "/businesses/{businessId}": {
+      "schema": { "$ref": "#/entities/Business" },
+      "description": "Tenant root document for each grocery business."
+    },
+    "/businesses/{businessId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/BusinessSettings" },
+      "description": "Primary business profile and identity settings (docId: primary)."
+    },
+    "/businesses/{businessId}/profiles/{profileUid}": {
+      "schema": { "$ref": "#/entities/Profile" },
+      "description": "Owner and staff user profiles scoped to the business."
+    },
+    "/businesses/{businessId}/memberships/{memberUid}": {
+      "schema": { "$ref": "#/entities/BusinessMembership" },
+      "description": "Server-verified RBAC roles, permission overrides, and active status."
+    },
+    "/businesses/{businessId}/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Append-only immutable audit log for administrative, catalogue, pricing, inventory & security events."
+    },
+    "/businesses/{businessId}/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/ProductCategory" },
+      "description": "Hierarchical trilingual product categories."
+    },
+    "/businesses/{businessId}/products/{productId}": {
+      "schema": { "$ref": "#/entities/CatalogProduct" },
+      "description": "Full internal product catalogue (drafts, published, hidden, archived)."
+    },
+    "/businesses/{businessId}/productMedia/{mediaId}": {
+      "schema": { "$ref": "#/entities/ProductMediaAsset" },
+      "description": "Reusable Image Library for product photography."
+    },
+    "/businesses/{businessId}/inventoryMovements/{movementId}": {
+      "schema": { "$ref": "#/entities/InventoryMovement" },
+      "description": "Immutable stock movement ledger."
+    },
+    "/businesses/{businessId}/priceHistory/{historyId}": {
+      "schema": { "$ref": "#/entities/PriceHistoryEntry" },
+      "description": "Immutable price change history ledger."
+    },
+    "/businesses/{businessId}/publicCategories/{categoryId}": {
+      "schema": { "$ref": "#/entities/ProductCategory" },
+      "description": "Public customer website projection containing only active visible categories."
+    },
+    "/businesses/{businessId}/publicCatalog/{productId}": {
+      "schema": { "$ref": "#/entities/CatalogProduct" },
+      "description": "Public customer website projection containing only published visible items in active visible categories."
+    },
+    "/businesses/{businessId}/merchantQrVersions/{versionId}": {
+      "schema": { "$ref": "#/entities/MerchantQrVersion" },
+      "description": "Versioned official static UPI QR records with byte-exact SHA-256 hash."
+    },
+    "/businesses/{businessId}/merchantPaymentSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/MerchantPaymentSettings" },
+      "description": "Owner-controlled payment verification, freshness, and dual-approval policy settings."
+    },
+    "/businesses/{businessId}/publicPaymentConfig/{configId}": {
+      "schema": { "$ref": "#/entities/MerchantQrVersion" },
+      "description": "Public website checkout QR projection (approved active QR display details and instructions only)."
+    },
+    "/businesses/{businessId}/paymentIntents/{intentId}": {
+      "schema": { "$ref": "#/entities/PaymentIntent" },
+      "description": "Authoritative order payment intents storing expected INR paise totals."
+    },
+    "/businesses/{businessId}/paymentSubmissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/PaymentSubmission" },
+      "description": "Confidential customer payment screenshot evidence submissions."
+    },
+    "/businesses/{businessId}/paymentExtractions/{extractionId}": {
+      "schema": { "$ref": "#/entities/PaymentExtraction" },
+      "description": "Structured OCR extraction results and separate human corrections."
+    },
+    "/businesses/{businessId}/paymentReferenceRegistry/{registryId}": {
+      "schema": { "$ref": "#/entities/PaymentReferenceRegistryEntry" },
+      "description": "Business-wide historical transaction reference index."
+    },
+    "/businesses/{businessId}/confirmedTransactions/{normalizedRefKey}": {
+      "schema": { "$ref": "#/entities/ConfirmedTransactionLock" },
+      "description": "Unique verified transaction lock blocking reuse across orders."
+    },
+    "/businesses/{businessId}/paymentRiskAssessments/{assessmentId}": {
+      "schema": { "$ref": "#/entities/PaymentRiskAssessment" },
+      "description": "Two-layer deterministic + AI explainable risk assessment records."
+    },
+    "/businesses/{businessId}/merchantTransactionConfirmations/{confirmationId}": {
+      "schema": { "$ref": "#/entities/MerchantTransactionConfirmation" },
+      "description": "Immutable merchant-side credit confirmation entries."
+    },
+    "/businesses/{businessId}/paymentVerificationEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/PaymentVerificationEvent" },
+      "description": "Immutable state machine transitions and evidence-access audit log."
+    },
+    "/businesses/{businessId}/paymentEvidenceDuplicates/{duplicateId}": {
+      "schema": { "$ref": "#/entities/PaymentEvidenceDuplicate" },
+      "description": "Detected exact or perceptual screenshot duplicate links."
+    },
+    "/businesses/{businessId}/paymentReconciliationImports/{importId}": {
+      "schema": { "$ref": "#/entities/PaymentReconciliationImport" },
+      "description": "Imported merchant UPI/bank CSV statement reconciliation summaries."
+    },
+    "/businesses/{businessId}/orderSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/OrderSettings" },
+      "description": "Owner-configured pickup, delivery, GST, slot, and post-payment order workflow settings."
+    },
+    "/businesses/{businessId}/deliveryZones/{zoneId}": {
+      "schema": { "$ref": "#/entities/DeliveryZone" },
+      "description": "Local Vastral/Ahmedabad delivery areas with min order and fee configuration."
+    },
+    "/businesses/{businessId}/fulfilmentSlots/{slotId}": {
+      "schema": { "$ref": "#/entities/FulfilmentSlot" },
+      "description": "Capacity-tracked pickup and delivery time slots."
+    },
+    "/businesses/{businessId}/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/CustomerRecord" },
+      "description": "Customer profiles and verified purchase summaries."
+    },
+    "/businesses/{businessId}/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/OrderRecord" },
+      "description": "Commercial grocery orders with immutable snapshots and strict payment-order separation."
+    },
+    "/businesses/{businessId}/orderReservations/{reservationId}": {
+      "schema": { "$ref": "#/entities/OrderReservationRecord" },
+      "description": "Atomic stock reservations linked to orders."
+    },
+    "/businesses/{businessId}/refundRequests/{refundId}": {
+      "schema": { "$ref": "#/entities/RefundRequestRecord" },
+      "description": "Manual merchant refund requests and verified outgoing refund references."
+    },
+    "/publicStore/{storeSlug}": {
+      "description": "Public storefront directory resolving store slug to active businessId and contact footer."
+    },
+    "/businesses/{businessId}/carts/{cartOwnerUid}": {
+      "description": "Authoritative per-customer shared shopping cart converging Storefront, AI Assistant, and Recipe Planner."
+    },
+    "/businesses/{businessId}/recipes/{recipeId}": {
+      "description": "Gujarati/Indian store recipe library with trilingual names, base servings, and curated ingredient mappings."
+    },
+    "/businesses/{businessId}/recipePlans/{planId}": {
+      "description": "Saved multi-dish customer recipe shopping plans."
+    },
+    "/businesses/{businessId}/aiSettings/{settingId}": {
+      "description": "Admin-managed AI assistant, recipe planner, and customer storefront banner configuration."
+    },
+    "/businesses/{businessId}/aiConversations/{convId}": {
+      "description": "Customer-isolated AI shopping assistant conversation history and executed tool records."
+    },
+    "/businesses/{businessId}/supportHandoffs/{handoffId}": {
+      "description": "Customer-initiated general and order-linked support tickets with threaded customer/staff replies."
+    },
+    "/businesses/{businessId}/customerPreferences/{prefUid}": {
+      "description": "Per-customer language preference, saved contact/address details, and persistent grocery shopping list."
+    },
+    "/businesses/{businessId}/storefrontAnalytics/{eventId}": {
+      "description": "Append-only storefront search, recipe, AI, and cart conversion telemetry."
+    }
+  }
+}

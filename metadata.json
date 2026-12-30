@@ -1,0 +1,6 @@
+{
+  "name": "Bajrang Admin",
+  "description": "BAJRANG VEGETABLE Admin App for managing fresh produce catalogue, bulk pricing, stock, orders, UPI QR payments, and AI shopping assistant.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

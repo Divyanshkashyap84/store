@@ -1,0 +1,1118 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function businessDoc(businessId) {
+      return get(/databases/$(database)/documents/businesses/$(businessId));
+    }
+
+    function isValidUserDirectory(data, uid) {
+      return data.userId == uid &&
+             isValidId(data.businessId) &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 150;
+    }
+
+    function isValidBusiness(data) {
+      return data.businessName is string && data.businessName.size() >= 1 && data.businessName.size() <= 100 &&
+             data.legalName is string && data.legalName.size() >= 1 && data.legalName.size() <= 120 &&
+             data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 80 &&
+             data.status in ['ACTIVE', 'SUSPENDED'] &&
+             data.ownerUserId is string && isValidId(data.ownerUserId);
+    }
+
+    function isValidBusinessSettings(data, businessId) {
+      return data.businessId == businessId &&
+             data.businessName is string && data.businessName.size() >= 1 && data.businessName.size() <= 100 &&
+             data.gujaratiBusinessName is string && data.gujaratiBusinessName.size() <= 120 &&
+             data.mobile is string && data.mobile.size() >= 7 && data.mobile.size() <= 20 &&
+             data.whatsapp is string && data.whatsapp.size() >= 7 && data.whatsapp.size() <= 20 &&
+             data.instagram is string && data.instagram.size() <= 60 &&
+             data.englishAddress is string && data.englishAddress.size() >= 5 && data.englishAddress.size() <= 300 &&
+             data.gujaratiAddress is string && data.gujaratiAddress.size() <= 300 &&
+             (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() <= 350000)) &&
+             data.timezone is string && data.timezone.size() >= 3 && data.timezone.size() <= 60 &&
+             data.preferredLanguage in ['en', 'gu', 'hi', 'en_gu'];
+    }
+
+    function isValidProfile(data, businessId, profileUid) {
+      return data.userId == profileUid &&
+             data.businessId == businessId &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 80 &&
+             data.email is string && data.email.size() <= 150 &&
+             data.mobileNumber is string && data.mobileNumber.size() <= 20 &&
+             (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 500)) &&
+             data.accountStatus in ['ACTIVE', 'DISABLED'] &&
+             data.operatorUsername is string && data.operatorUsername.size() >= 2 && data.operatorUsername.size() <= 40 &&
+             data.operatorPasscodeHash is string && data.operatorPasscodeHash.size() >= 32 && data.operatorPasscodeHash.size() <= 128;
+    }
+
+    function isValidMembership(data, businessId, memberUid) {
+      return data.businessId == businessId &&
+             data.userId == memberUid &&
+             data.role in ['OWNER', 'MANAGER', 'CATALOG_STAFF', 'READ_ONLY'] &&
+             data.permissionOverrides is map && data.permissionOverrides.size() <= 60 &&
+             data.membershipStatus in ['ACTIVE', 'SUSPENDED', 'REVOKED'] &&
+             (!('inviteId' in data) || (data.inviteId is string && data.inviteId.size() <= 128));
+    }
+
+    function isValidStaffInvite(data) {
+      return isValidId(data.businessId) &&
+             data.businessName is string && data.businessName.size() >= 1 && data.businessName.size() <= 100 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 80 &&
+             data.mobileNumber is string && data.mobileNumber.size() <= 20 &&
+             data.role in ['OWNER', 'MANAGER', 'CATALOG_STAFF', 'READ_ONLY'] &&
+             data.permissionOverrides is map && data.permissionOverrides.size() <= 60 &&
+             data.inviteStatus in ['PENDING', 'CLAIMED', 'REVOKED'] &&
+             isValidId(data.invitedByUserId) &&
+             (!('claimedByUserId' in data) || (data.claimedByUserId is string && data.claimedByUserId.size() <= 128)) &&
+             data.operatorUsername is string && data.operatorUsername.size() >= 2 && data.operatorUsername.size() <= 40 &&
+             data.operatorPasscodeHash is string && data.operatorPasscodeHash.size() >= 32 && data.operatorPasscodeHash.size() <= 128;
+    }
+
+    function isValidAuditLog(data, businessId) {
+      return data.businessId == businessId &&
+             isValidId(data.actorUserId) &&
+             data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 80 &&
+             data.actorRole in ['OWNER', 'MANAGER', 'CATALOG_STAFF', 'READ_ONLY'] &&
+             data.action is string && data.action.size() >= 2 && data.action.size() <= 80 &&
+             data.entityType is string && data.entityType.size() >= 2 && data.entityType.size() <= 60 &&
+             data.entityId is string && data.entityId.size() >= 1 && data.entityId.size() <= 128 &&
+             data.previousValues is map && data.previousValues.size() <= 25 &&
+             data.newValues is map && data.newValues.size() <= 25 &&
+             (!('reason' in data) || (data.reason is string && data.reason.size() <= 250));
+    }
+
+    function isValidCategory(data, businessId) {
+      return data.businessId == businessId &&
+             data.parentCategoryId is string && data.parentCategoryId.size() <= 128 &&
+             data.nameEn is string && data.nameEn.size() >= 1 && data.nameEn.size() <= 80 &&
+             data.nameGu is string && data.nameGu.size() <= 80 &&
+             data.nameHi is string && data.nameHi.size() <= 80 &&
+             data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 90 &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 300)) &&
+             (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 350000)) &&
+             (!('iconName' in data) || (data.iconName is string && data.iconName.size() <= 40)) &&
+             data.displayOrder is int && data.displayOrder >= 0 &&
+             data.isActive is bool &&
+             data.isFeatured is bool &&
+             data.websiteVisibility in ['VISIBLE', 'HIDDEN'];
+    }
+
+    function isValidProduct(data, businessId) {
+      return data.businessId == businessId &&
+             data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 40 &&
+             data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 120 &&
+             data.originalCatalogueNumber is int && data.originalCatalogueNumber >= 0 &&
+             data.canonicalName is string && data.canonicalName.size() >= 1 && data.canonicalName.size() <= 120 &&
+             data.productType in ['VEGETABLE', 'FRUIT', 'LEAFY', 'ROOT', 'SEASONAL', 'EXOTIC', 'PACKAGED', 'OTHER'] &&
+             data.categoryId is string && data.categoryId.size() <= 128 &&
+             data.nameEn is string && data.nameGu is string && data.nameHi is string &&
+             (data.nameEn.size() > 0 || data.nameGu.size() > 0 || data.catalogueSourceName.size() > 0) &&
+             data.catalogueSourceName is string && data.brand is string && data.subcategoryId is string &&
+             data.shortDescEn is string && data.shortDescGu is string && data.shortDescHi is string &&
+             data.fullDescEn is string && data.fullDescGu is string && data.fullDescHi is string &&
+             data.searchAliases is list && data.normalizedSearchTokens is list &&
+             data.baseStockUnit in ['kg', 'g', '500 g', '250 g', 'ml', 'piece', 'bunch', 'packet', 'dozen', 'box', 'other'] &&
+             data.saleOptions is list && data.saleOptions.size() <= 20 &&
+             data.minSellingPricePaise is int && data.minSellingPricePaise >= 0 &&
+             data.trackInventory is bool && data.allowBackorder is bool &&
+             data.onHandQuantity is number && (data.allowBackorder || data.onHandQuantity >= 0) &&
+             data.reservedQuantity is number && data.reservedQuantity >= 0 &&
+             data.availableQuantity is number &&
+             data.lowStockThreshold is number && data.lowStockThreshold >= 0 &&
+             data.isFeatured is bool && data.isActive is bool && data.needsReview is bool &&
+             data.reviewNote is string &&
+             data.publicationStatus in ['DRAFT', 'PUBLISHED', 'ARCHIVED'] &&
+             data.websiteVisibility in ['VISIBLE', 'HIDDEN', 'SCHEDULED'] &&
+             data.visibleFromMs is int && data.visibleUntilMs is int && data.sortOrder is int &&
+             data.version is int && data.version >= 1 &&
+             data.primaryImageId is string &&
+             data.primaryImageDataUri is string && data.primaryImageDataUri.size() <= 350000 &&
+             data.galleryMediaIds is list && data.galleryMediaIds.size() <= 12 &&
+             isValidId(data.createdBy) && isValidId(data.updatedBy);
+    }
+
+    function isPublishReady(businessId, data) {
+      return data.nameEn is string && data.nameEn.size() >= 1 &&
+             data.nameGu is string && data.nameGu.size() >= 1 &&
+             data.categoryId is string && isValidId(data.categoryId) &&
+             existsAfter(/databases/$(database)/documents/businesses/$(businessId)/categories/$(data.categoryId)) &&
+             getAfter(/databases/$(database)/documents/businesses/$(businessId)/categories/$(data.categoryId)).data.isActive == true &&
+             data.minSellingPricePaise is int && data.minSellingPricePaise > 0 &&
+             data.saleOptions is list && data.saleOptions.size() >= 1 &&
+             data.primaryImageDataUri is string && data.primaryImageDataUri.size() >= 10 &&
+             data.isActive == true;
+    }
+
+    function isValidMediaAsset(data, businessId) {
+      return data.businessId == businessId &&
+             data.productId is string && data.productId.size() <= 128 &&
+             data.linkedProductIds is list && data.linkedProductIds.size() <= 25 &&
+             data.storagePath is string && data.storagePath.size() >= 1 && data.storagePath.size() <= 240 &&
+             data.dataUri is string && data.dataUri.size() >= 10 && data.dataUri.size() <= 350000 &&
+             data.mediaType in ['image/jpeg', 'image/png', 'image/webp'] &&
+             data.fileSizeBytes is int && data.fileSizeBytes > 0 && data.fileSizeBytes <= 350000 &&
+             data.displayOrder is int && data.displayOrder >= 0 &&
+             data.altText is string && data.altText.size() <= 200 &&
+             data.isPrimary is bool &&
+             isValidId(data.uploadedBy);
+    }
+
+    function isValidInventoryMovement(data, businessId) {
+      return data.businessId == businessId &&
+             isValidId(data.productId) &&
+             data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 120 &&
+             data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 40 &&
+             data.movementType in ['INITIAL_STOCK', 'STOCK_ADDITION', 'STOCK_REDUCTION', 'CORRECTION', 'DAMAGED_GOODS', 'EXPIRED_GOODS', 'RECONCILIATION', 'ORDER_COMMITMENT', 'ORDER_RESTOCK'] &&
+             data.quantityDelta is number &&
+             data.previousQuantity is number &&
+             data.resultingQuantity is number &&
+             data.stockUnit is string && data.stockUnit.size() >= 1 && data.stockUnit.size() <= 30 &&
+             data.adjustmentReason is string && data.adjustmentReason.size() <= 250 &&
+             (!('referenceId' in data) || (data.referenceId is string && data.referenceId.size() <= 128)) &&
+             isValidId(data.performedBy) &&
+             data.performedByName is string && data.performedByName.size() >= 1 && data.performedByName.size() <= 80;
+    }
+
+    function isValidPriceHistory(data, businessId) {
+      return data.businessId == businessId &&
+             isValidId(data.productId) &&
+             data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 120 &&
+             data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 40 &&
+             data.saleOptionId is string && data.saleOptionId.size() >= 1 && data.saleOptionId.size() <= 80 &&
+             data.optionName is string && data.optionName.size() >= 1 && data.optionName.size() <= 80 &&
+             data.oldRegularPricePaise is int && data.oldRegularPricePaise >= 0 &&
+             data.newRegularPricePaise is int && data.newRegularPricePaise >= 0 &&
+             data.oldSellingPricePaise is int && data.oldSellingPricePaise >= 0 &&
+             data.newSellingPricePaise is int && data.newSellingPricePaise >= 0 &&
+             data.changeReason is string && data.changeReason.size() <= 250 &&
+             isValidId(data.changedBy) &&
+             data.changedByName is string && data.changedByName.size() >= 1 && data.changedByName.size() <= 80;
+    }
+
+    function isValidQrVersion(data, businessId) {
+      return data.businessId == businessId &&
+             data.versionNumber is int && data.versionNumber >= 1 &&
+             data.originalAssetFilename is string && data.originalAssetFilename.size() >= 1 && data.originalAssetFilename.size() <= 180 &&
+             data.qrImageDataUri is string && data.qrImageDataUri.size() >= 10 && data.qrImageDataUri.size() <= 350000 &&
+             data.fileSha256 is string && data.fileSha256.size() == 64 &&
+             data.decodedPayload is string && data.decodedPayload.size() <= 512 &&
+             data.merchantName is string && data.merchantName.size() >= 1 && data.merchantName.size() <= 120 &&
+             data.merchantVpa is string && data.merchantVpa.size() >= 3 && data.merchantVpa.size() <= 120 &&
+             data.currency is string && data.currency.size() <= 10 &&
+             data.embeddedAmountPaise is int && data.embeddedAmountPaise >= 0 &&
+             data.hasFixedAmount is bool &&
+             data.qrStatus in ['PENDING_APPROVAL', 'ACTIVE', 'INACTIVE', 'REPLACED', 'ARCHIVED'] &&
+             isValidId(data.uploadedBy);
+    }
+
+    function isValidPaymentSettings(data, businessId) {
+      return data.businessId == businessId &&
+             data.activeQrVersionId is string && data.activeQrVersionId.size() <= 128 &&
+             data.merchantDisplayName is string && data.merchantDisplayName.size() >= 1 && data.merchantDisplayName.size() <= 120 &&
+             data.merchantVpa is string && data.merchantVpa.size() >= 3 && data.merchantVpa.size() <= 120 &&
+             data.paymentInstructions is string && data.paymentInstructions.size() <= 1000 &&
+             data.freshnessThresholdSeconds is int && data.freshnessThresholdSeconds >= 30 && data.freshnessThresholdSeconds <= 86400 &&
+             data.maximumSubmissionAgeSeconds is int && data.maximumSubmissionAgeSeconds >= 60 && data.maximumSubmissionAgeSeconds <= 604800 &&
+             data.timestampToleranceSeconds is int && data.timestampToleranceSeconds >= 30 && data.timestampToleranceSeconds <= 86400 &&
+             data.ocrEnabled is bool &&
+             data.aiScreeningEnabled is bool &&
+             data.duplicateCheckEnabled is bool &&
+             data.exactImageMatchingEnabled is bool &&
+             data.perceptualImageMatchingEnabled is bool &&
+             data.metadataScreeningEnabled is bool &&
+             data.highRiskReviewRequired is bool &&
+             data.dualApprovalEnabled is bool &&
+             data.dualApprovalThresholdPaise is int && data.dualApprovalThresholdPaise >= 0 &&
+             data.evidenceRetentionDays is int && data.evidenceRetentionDays >= 7 && data.evidenceRetentionDays <= 3650 &&
+             data.customerRetryLimit is int && data.customerRetryLimit >= 1 && data.customerRetryLimit <= 10 &&
+             data.maxUploadSizeBytes is int && data.maxUploadSizeBytes >= 50000 && data.maxUploadSizeBytes <= 10485760 &&
+             data.paymentSubmissionEnabled is bool;
+    }
+
+    function isValidPaymentIntent(data, businessId) {
+      return data.businessId == businessId &&
+             data.orderReference is string && data.orderReference.size() >= 3 && data.orderReference.size() <= 64 &&
+             data.orderStatus is string && data.orderStatus.size() >= 2 && data.orderStatus.size() <= 40 &&
+             data.expectedAmountPaise is int && data.expectedAmountPaise > 0 &&
+             data.currency == 'INR' &&
+             isValidId(data.merchantQrVersionId) &&
+             data.expectedMerchantName is string && data.expectedMerchantName.size() >= 1 && data.expectedMerchantName.size() <= 120 &&
+             data.expectedMerchantVpa is string && data.expectedMerchantVpa.size() >= 3 && data.expectedMerchantVpa.size() <= 120 &&
+             data.status in [
+               'CREATED', 'QR_DISPLAYED', 'AWAITING_EVIDENCE', 'EVIDENCE_SUBMITTED',
+               'PROCESSING', 'SCREENING_COMPLETE', 'NEEDS_REVIEW', 'POSSIBLE_DUPLICATE',
+               'MERCHANT_CHECK_REQUIRED', 'AWAITING_SECOND_APPROVAL', 'MERCHANT_CONFIRMED',
+               'VERIFIED', 'REJECTED', 'EXPIRED', 'CANCELLED', 'DISPUTED'
+             ] &&
+             (!('retryCount' in data) || (data.retryCount is int && data.retryCount >= 0));
+    }
+
+    function isValidPaymentSubmission(data, businessId) {
+      return data.businessId == businessId &&
+             isValidId(data.paymentIntentId) &&
+             data.orderReference is string && data.orderReference.size() >= 3 && data.orderReference.size() <= 64 &&
+             data.expectedAmountPaise is int && data.expectedAmountPaise > 0 &&
+             data.claimedAmountPaise is int && data.claimedAmountPaise >= 0 &&
+             data.screenshotSha256 is string && data.screenshotSha256.size() == 64 &&
+             data.screenshotPerceptualHash is string && data.screenshotPerceptualHash.size() >= 8 && data.screenshotPerceptualHash.size() <= 64 &&
+             data.originalEvidenceDataUri is string && data.originalEvidenceDataUri.size() <= 350000 &&
+             data.submissionStatus in [
+               'CREATED', 'QR_DISPLAYED', 'AWAITING_EVIDENCE', 'EVIDENCE_SUBMITTED',
+               'PROCESSING', 'SCREENING_COMPLETE', 'NEEDS_REVIEW', 'POSSIBLE_DUPLICATE',
+               'MERCHANT_CHECK_REQUIRED', 'AWAITING_SECOND_APPROVAL', 'MERCHANT_CONFIRMED',
+               'VERIFIED', 'REJECTED', 'EXPIRED', 'CANCELLED', 'DISPUTED'
+             ] &&
+             data.riskLevel in ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
+    }
+
+    function isValidOrder(data, businessId) {
+      return data.businessId == businessId &&
+             data.orderNumber is string && data.orderNumber.size() >= 5 && data.orderNumber.size() <= 40 &&
+             isValidId(data.customerId) &&
+             data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100 &&
+             data.customerMobile is string && data.customerMobile.size() >= 7 && data.customerMobile.size() <= 20 &&
+             data.fulfilmentType in ['PICKUP', 'DELIVERY'] &&
+             data.orderStatus in [
+               'DRAFT', 'PENDING_PAYMENT', 'PAYMENT_REVIEW', 'PAYMENT_VERIFIED',
+               'CONFIRMED', 'ACCEPTED', 'PREPARING', 'PACKING',
+               'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY', 'COMPLETED',
+               'ON_HOLD', 'CANCELLATION_REQUESTED', 'CANCELLED',
+               'DELIVERY_FAILED', 'REFUND_PENDING', 'REFUNDED'
+             ] &&
+             data.paymentStatus in [
+               'PENDING', 'AWAITING_EVIDENCE', 'PAYMENT_REVIEW',
+               'VERIFIED', 'REJECTED', 'EXPIRED', 'REFUND_PENDING', 'REFUNDED'
+             ] &&
+             data.subtotalPaise is int && data.subtotalPaise >= 0 &&
+             data.deliveryFeePaise is int && data.deliveryFeePaise >= 0 &&
+             data.discountPaise is int && data.discountPaise >= 0 && data.discountPaise <= data.subtotalPaise &&
+             data.taxPaise is int && data.taxPaise >= 0 &&
+             data.grandTotalPaise is int && data.grandTotalPaise > 0 &&
+             data.verifiedPaidPaise is int && data.verifiedPaidPaise >= 0 &&
+             data.balanceDuePaise is int && data.balanceDuePaise >= 0 &&
+             data.currency == 'INR';
+    }
+
+    function isAllowedOrderTransition(existingData, incomingData) {
+      let enteringPrepOrFulfil = incomingData.orderStatus in [
+        'PAYMENT_VERIFIED', 'CONFIRMED', 'ACCEPTED', 'PREPARING',
+        'PACKING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY', 'COMPLETED'
+      ];
+      return !enteringPrepOrFulfil || incomingData.paymentStatus == 'VERIFIED';
+    }
+
+    // 1. Per-user directory mapping UID -> businessId
+    match /userDirectory/{uid} {
+      allow get: if isValidId(uid);
+      allow list: if false;
+      allow create: if isValidId(uid) &&
+                       incoming().keys().hasAll(['userId', 'businessId', 'email', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'businessId', 'email', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidUserDirectory(incoming(), uid);
+      allow update: if isValidId(uid) &&
+                       incoming().userId == existing().userId &&
+                       incoming().businessId == existing().businessId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidUserDirectory(incoming(), uid) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // 2. Owner-issued staff invitations
+    match /pendingInvites/{inviteId} {
+      allow get, list: if isValidId(inviteId);
+      allow create: if isValidId(inviteId) &&
+                       incoming().keys().hasAll([
+                         'businessId', 'businessName', 'email', 'fullName', 'mobileNumber',
+                         'role', 'permissionOverrides', 'inviteStatus', 'invitedByUserId',
+                         'operatorUsername', 'operatorPasscodeHash', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'businessId', 'businessName', 'email', 'fullName', 'mobileNumber',
+                         'role', 'permissionOverrides', 'inviteStatus', 'invitedByUserId',
+                         'claimedByUserId', 'operatorUsername', 'operatorPasscodeHash',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().inviteStatus == 'PENDING' &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidStaffInvite(incoming());
+      allow update: if isValidId(inviteId) &&
+                       incoming().businessId == existing().businessId &&
+                       incoming().invitedByUserId == existing().invitedByUserId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidStaffInvite(incoming());
+      allow delete: if isValidId(inviteId);
+    }
+
+    // 2b. Public Storefront Directory (maps store slug -> active businessId & contact footer)
+    match /publicStore/{storeSlug} {
+      allow get, list: if true;
+      allow create, update: if isValidId(storeSlug) &&
+                               isValidId(incoming().businessId) &&
+                               incoming().storeSlug == storeSlug &&
+                               isValidTimestamp(incoming().updatedAt);
+      allow delete: if false;
+    }
+
+    // 3. Businesses root
+    match /businesses/{businessId} {
+      allow get: if isValidId(businessId);
+      allow list: if false;
+      allow create: if isValidId(businessId) &&
+                       incoming().keys().hasAll([
+                         'businessName', 'legalName', 'slug', 'status', 'ownerUserId', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'businessName', 'legalName', 'slug', 'status', 'ownerUserId', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().status == 'ACTIVE' &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidBusiness(incoming());
+      allow update: if isValidId(businessId) &&
+                       incoming().ownerUserId == existing().ownerUserId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidBusiness(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'businessName', 'legalName', 'slug', 'status', 'updatedAt'
+                       ]);
+      allow delete: if false;
+
+      // 3a. Business Settings
+      match /settings/{settingId} {
+        allow get, list: if isValidId(businessId);
+        allow create: if isValidId(businessId) &&
+                         settingId == 'primary' &&
+                         incoming().keys().hasAll([
+                           'businessId', 'businessName', 'gujaratiBusinessName', 'mobile', 'whatsapp',
+                           'instagram', 'englishAddress', 'gujaratiAddress', 'timezone',
+                           'preferredLanguage', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'businessId', 'businessName', 'gujaratiBusinessName', 'mobile', 'whatsapp',
+                           'instagram', 'englishAddress', 'gujaratiAddress', 'logoUrl', 'timezone',
+                           'preferredLanguage', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidBusinessSettings(incoming(), businessId);
+        allow update: if isValidId(businessId) &&
+                         settingId == 'primary' &&
+                         incoming().businessId == existing().businessId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidBusinessSettings(incoming(), businessId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'businessName', 'gujaratiBusinessName', 'mobile', 'whatsapp',
+                           'instagram', 'englishAddress', 'gujaratiAddress', 'logoUrl',
+                           'timezone', 'preferredLanguage', 'updatedAt'
+                         ]);
+        allow delete: if false;
+      }
+
+      // 3b. Staff & Owner Profiles
+      match /profiles/{profileUid} {
+        allow get, list: if isValidId(businessId);
+        allow create: if isValidId(businessId) &&
+                         isValidId(profileUid) &&
+                         incoming().keys().hasAll([
+                           'userId', 'businessId', 'fullName', 'email', 'mobileNumber',
+                           'accountStatus', 'operatorUsername', 'operatorPasscodeHash',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'businessId', 'fullName', 'email', 'mobileNumber',
+                           'avatarUrl', 'accountStatus', 'operatorUsername', 'operatorPasscodeHash',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidProfile(incoming(), businessId, profileUid);
+        allow update: if isValidId(businessId) &&
+                         isValidId(profileUid) &&
+                         incoming().userId == existing().userId &&
+                         incoming().businessId == existing().businessId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidProfile(incoming(), businessId, profileUid) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'fullName', 'email', 'mobileNumber', 'avatarUrl',
+                           'accountStatus', 'operatorUsername', 'operatorPasscodeHash', 'updatedAt'
+                         ]);
+        allow delete: if false;
+      }
+
+      // 3c. Role-Based Memberships
+      match /memberships/{memberUid} {
+        allow get, list: if isValidId(businessId);
+        allow create: if isValidId(businessId) &&
+                         isValidId(memberUid) &&
+                         incoming().keys().hasAll([
+                           'businessId', 'userId', 'role', 'permissionOverrides',
+                           'membershipStatus', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'businessId', 'userId', 'role', 'permissionOverrides',
+                           'membershipStatus', 'inviteId', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidMembership(incoming(), businessId, memberUid);
+        allow update: if isValidId(businessId) &&
+                         isValidId(memberUid) &&
+                         incoming().businessId == existing().businessId &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         !(memberUid == businessDoc(businessId).data.ownerUserId && incoming().role != 'OWNER') &&
+                         !(memberUid == businessDoc(businessId).data.ownerUserId && incoming().membershipStatus != 'ACTIVE') &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidMembership(incoming(), businessId, memberUid) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'role', 'permissionOverrides', 'membershipStatus', 'updatedAt'
+                         ]);
+        allow delete: if isValidId(businessId) &&
+                         isValidId(memberUid) &&
+                         memberUid != businessDoc(businessId).data.ownerUserId;
+      }
+
+      // 3d. Immutable Audit Logs (append-only)
+      match /auditLogs/{logId} {
+        allow get, list: if isValidId(businessId);
+        allow create: if isValidId(businessId) &&
+                         isValidId(logId) &&
+                         incoming().keys().hasAll([
+                           'businessId', 'actorUserId', 'actorName', 'actorRole', 'action',
+                           'entityType', 'entityId', 'previousValues', 'newValues', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'businessId', 'actorUserId', 'actorName', 'actorRole', 'action',
+                           'entityType', 'entityId', 'previousValues', 'newValues', 'reason', 'createdAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidAuditLog(incoming(), businessId);
+        allow update, delete: if false;
+      }
+
+      // 3e. Phase 2 — Hierarchical Trilingual Categories
+      match /categories/{categoryId} {
+        allow get, list: if isValidId(businessId);
+        allow create: if isValidId(businessId) &&
+                         isValidId(categoryId) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidCategory(incoming(), businessId);
+        allow update: if isValidId(businessId) &&
+                         isValidId(categoryId) &&
+                         incoming().businessId == existing().businessId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidCategory(incoming(), businessId);
+        allow delete: if isValidId(businessId) && isValidId(categoryId);
+      }
+
+      // 3f. Phase 2 — Master Products Catalogue (Optimistic Version Lock + Publish Gate)
+      match /products/{productId} {
+        allow get, list: if isValidId(businessId);
+        allow create: if isValidId(businessId) &&
+                         isValidId(productId) &&
+                         incoming().version == 1 &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidProduct(incoming(), businessId) &&
+                         (incoming().publicationStatus != 'PUBLISHED' || isPublishReady(businessId, incoming()));
+        allow update: if isValidId(businessId) &&
+                         isValidId(productId) &&
+                         incoming().businessId == existing().businessId &&
+                         incoming().createdBy == existing().createdBy &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().version == existing().version + 1 &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidProduct(incoming(), businessId) &&
+                         (incoming().publicationStatus != 'PUBLISHED' || isPublishReady(businessId, incoming()));
+        allow delete: if false;
+      }
+
+      // 3g. Phase 2 — Product Media Image Library
+      match /productMedia/{mediaId} {
+        allow get, list: if isValidId(businessId);
+        allow create: if isValidId(businessId) &&
+                         isValidId(mediaId) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidMediaAsset(incoming(), businessId);
+        allow update: if isValidId(businessId) &&
+                         isValidId(mediaId) &&
+                         incoming().businessId == existing().businessId &&
+                         incoming().uploadedBy == existing().uploadedBy &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidMediaAsset(incoming(), businessId);
+        allow delete: if isValidId(businessId) && isValidId(mediaId);
+      }
+
+      // 3h. Phase 2 & Phase 3 — Immutable Inventory Movement Ledger
+      match /inventoryMovements/{movementId} {
+        allow get, list: if isValidId(businessId);
+        allow create: if isValidId(businessId) &&
+                         isValidId(movementId) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidInventoryMovement(incoming(), businessId);
+        allow update, delete: if false;
+      }
+
+      // 3i. Phase 2 — Immutable Price Change History Ledger
+      match /priceHistory/{historyId} {
+        allow get, list: if isValidId(businessId);
+        allow create: if isValidId(businessId) &&
+                         isValidId(historyId) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidPriceHistory(incoming(), businessId);
+        allow update, delete: if false;
+      }
+
+      // 3j. Phase 2 — Authoritative Public Website Projections (Never expose drafts, hidden, or archived)
+      match /publicCategories/{categoryId} {
+        allow get, list: if true;
+        allow create, update: if isValidId(businessId) &&
+                                 isValidId(categoryId) &&
+                                 isValidCategory(incoming(), businessId) &&
+                                 incoming().isActive == true &&
+                                 incoming().websiteVisibility == 'VISIBLE';
+        allow delete: if isValidId(businessId) && isValidId(categoryId);
+      }
+
+      match /publicCatalog/{productId} {
+        allow get, list: if true;
+        allow create: if isValidId(businessId) &&
+                         isValidId(productId) &&
+                         isValidProduct(incoming(), businessId) &&
+                         incoming().publicationStatus == 'PUBLISHED' &&
+                         incoming().websiteVisibility in ['VISIBLE', 'SCHEDULED'] &&
+                         isPublishReady(businessId, incoming()) &&
+                         getAfter(/databases/$(database)/documents/businesses/$(businessId)/categories/$(incoming().categoryId)).data.websiteVisibility == 'VISIBLE';
+        allow update: if isValidId(businessId) &&
+                         isValidId(productId) &&
+                         isValidProduct(incoming(), businessId) &&
+                         incoming().publicationStatus == 'PUBLISHED' &&
+                         incoming().websiteVisibility in ['VISIBLE', 'SCHEDULED'] &&
+                         isPublishReady(businessId, incoming()) &&
+                         getAfter(/databases/$(database)/documents/businesses/$(businessId)/categories/$(incoming().categoryId)).data.websiteVisibility == 'VISIBLE';
+        allow delete: if isValidId(businessId) && isValidId(productId);
+      }
+
+      // 3k. Payment Intelligence Engine — Versioned Static Merchant UPI QR
+      match /merchantQrVersions/{versionId} {
+        allow get, list: if isValidId(businessId);
+        allow create: if isValidId(businessId) &&
+                         isValidId(versionId) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidQrVersion(incoming(), businessId);
+        allow update: if isValidId(businessId) &&
+                         isValidId(versionId) &&
+                         incoming().businessId == existing().businessId &&
+                         incoming().versionNumber == existing().versionNumber &&
+                         incoming().fileSha256 == existing().fileSha256 &&
+                         incoming().decodedPayload == existing().decodedPayload &&
+                         incoming().qrImageDataUri == existing().qrImageDataUri &&
+                         incoming().uploadedBy == existing().uploadedBy &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidQrVersion(incoming(), businessId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'qrStatus', 'validationStatus', 'ownerApprovalStatus',
+                           'approvedBy', 'approvedAt', 'activatedAt', 'updatedAt'
+                         ]);
+        allow delete: if false;
+      }
+
+      match /merchantPaymentSettings/{settingId} {
+        allow get, list: if isValidId(businessId);
+        allow create: if isValidId(businessId) &&
+                         settingId == 'primary' &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidPaymentSettings(incoming(), businessId);
+        allow update: if isValidId(businessId) &&
+                         settingId == 'primary' &&
+                         incoming().businessId == existing().businessId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidPaymentSettings(incoming(), businessId);
+        allow delete: if false;
+      }
+
+      match /publicPaymentConfig/{configId} {
+        allow get: if configId == 'primary';
+        allow list: if false;
+        allow create, update: if configId == 'primary' &&
+                                 isValidId(businessId) &&
+                                 isValidTimestamp(incoming().updatedAt) &&
+                                 incoming().businessId == businessId;
+        allow delete: if false;
+      }
+
+      match /paymentIntents/{intentId} {
+        allow get, list: if isValidId(businessId);
+        allow create: if isValidId(businessId) &&
+                         isValidId(intentId) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidPaymentIntent(incoming(), businessId) &&
+                         incoming().status in ['CREATED', 'QR_DISPLAYED', 'AWAITING_EVIDENCE'];
+        allow update: if isValidId(businessId) &&
+                         isValidId(intentId) &&
+                         incoming().businessId == existing().businessId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidPaymentIntent(incoming(), businessId);
+        allow delete: if false;
+      }
+
+      match /paymentSubmissions/{submissionId} {
+        allow get, list: if isValidId(businessId);
+        allow create: if isValidId(businessId) &&
+                         isValidId(submissionId) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidPaymentSubmission(incoming(), businessId) &&
+                         incoming().submissionStatus in ['EVIDENCE_SUBMITTED', 'PROCESSING'];
+        allow update: if isValidId(businessId) &&
+                         isValidId(submissionId) &&
+                         incoming().businessId == existing().businessId &&
+                         incoming().paymentIntentId == existing().paymentIntentId &&
+                         incoming().expectedAmountPaise == existing().expectedAmountPaise &&
+                         incoming().screenshotSha256 == existing().screenshotSha256 &&
+                         incoming().originalEvidenceDataUri == existing().originalEvidenceDataUri &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidPaymentSubmission(incoming(), businessId);
+        allow delete: if false;
+      }
+
+      match /paymentExtractions/{extractionId} {
+        allow get, list: if isValidId(businessId);
+        allow create, update: if isValidId(businessId) &&
+                                 isValidId(extractionId) &&
+                                 incoming().businessId == businessId;
+        allow delete: if false;
+      }
+
+      match /paymentReferenceRegistry/{registryId} {
+        allow get, list: if isValidId(businessId);
+        allow create, update: if isValidId(businessId) &&
+                                 isValidId(registryId) &&
+                                 incoming().businessId == businessId;
+        allow delete: if false;
+      }
+
+      // Atomic unique UTR/TXN lock — create once, never update or delete
+      match /confirmedTransactions/{normalizedRefKey} {
+        allow get, list: if isValidId(businessId);
+        allow create: if isValidId(businessId) &&
+                         isValidId(normalizedRefKey) &&
+                         incoming().businessId == businessId &&
+                         isValidId(incoming().confirmedBy) &&
+                         isValidTimestamp(incoming().confirmedAt);
+        allow update, delete: if false;
+      }
+
+      match /paymentRiskAssessments/{assessmentId} {
+        allow get, list: if isValidId(businessId);
+        allow create, update: if isValidId(businessId) &&
+                                 isValidId(assessmentId) &&
+                                 incoming().businessId == businessId;
+        allow delete: if false;
+      }
+
+      match /merchantTransactionConfirmations/{confirmationId} {
+        allow get, list: if isValidId(businessId);
+        allow create: if isValidId(businessId) &&
+                         isValidId(confirmationId) &&
+                         incoming().businessId == businessId &&
+                         incoming().merchantAccountConfirmed == true &&
+                         incoming().confirmedAmountPaise is int && incoming().confirmedAmountPaise > 0 &&
+                         isValidId(incoming().verifiedBy) &&
+                         isValidTimestamp(incoming().verifiedAt) &&
+                         isValidTimestamp(incoming().createdAt);
+        allow update, delete: if false;
+      }
+
+      match /paymentVerificationEvents/{eventId} {
+        allow get, list: if isValidId(businessId);
+        allow create: if isValidId(businessId) &&
+                         isValidId(eventId) &&
+                         incoming().businessId == businessId &&
+                         isValidId(incoming().actorUserId) &&
+                         isValidTimestamp(incoming().eventTimestamp);
+        allow update, delete: if false;
+      }
+
+      match /evidenceAccessLogs/{logId} {
+        allow get, list: if isValidId(businessId);
+        allow create: if isValidId(businessId) &&
+                         isValidId(logId) &&
+                         incoming().businessId == businessId;
+        allow update, delete: if false;
+      }
+
+      match /paymentEvidenceDuplicates/{duplicateId} {
+        allow get, list: if isValidId(businessId);
+        allow create, update: if isValidId(businessId) &&
+                                 isValidId(duplicateId) &&
+                                 incoming().businessId == businessId;
+        allow delete: if false;
+      }
+
+      match /paymentReconciliationImports/{importId} {
+        allow get, list: if isValidId(businessId);
+        allow create: if isValidId(businessId) &&
+                         isValidId(importId) &&
+                         incoming().businessId == businessId &&
+                         isValidId(incoming().importedBy) &&
+                         isValidTimestamp(incoming().createdAt);
+        allow update, delete: if false;
+      }
+
+      match /paymentNotifications/{notificationId} {
+        allow get, list: if isValidId(businessId);
+        allow create, update: if isValidId(businessId) &&
+                                 isValidId(notificationId) &&
+                                 incoming().businessId == businessId;
+        allow delete: if false;
+      }
+
+      // 3l. Phase 3 — Order, Checkout, Reservation, Fulfilment & Refund Collections
+      match /orderSettings/{settingId} {
+        allow get, list: if isValidId(businessId);
+        allow create, update: if isValidId(businessId) &&
+                                 settingId == 'primary' &&
+                                 incoming().businessId == businessId &&
+                                 isValidTimestamp(incoming().updatedAt);
+        allow delete: if false;
+      }
+
+      match /orderCounters/{counterId} {
+        allow get: if isValidId(businessId) && isValidId(counterId);
+        allow list: if false;
+        allow create: if isValidId(businessId) &&
+                         isValidId(counterId) &&
+                         incoming().businessId == businessId &&
+                         incoming().lastSequence is int &&
+                         incoming().lastSequence >= 1;
+        allow update: if isValidId(businessId) &&
+                         isValidId(counterId) &&
+                         incoming().businessId == existing().businessId &&
+                         incoming().lastSequence is int &&
+                         incoming().lastSequence == existing().lastSequence + 1;
+        allow delete: if false;
+      }
+
+      match /deliveryZones/{zoneId} {
+        allow get, list: if isValidId(businessId);
+        allow create, update: if isValidId(businessId) &&
+                                 isValidId(zoneId) &&
+                                 incoming().businessId == businessId &&
+                                 incoming().minOrderPaise is int && incoming().minOrderPaise >= 0 &&
+                                 incoming().deliveryFeePaise is int && incoming().deliveryFeePaise >= 0 &&
+                                 incoming().freeDeliveryThresholdPaise is int && incoming().freeDeliveryThresholdPaise >= 0 &&
+                                 isValidTimestamp(incoming().updatedAt);
+        allow delete: if isValidId(businessId) && isValidId(zoneId);
+      }
+
+      match /fulfilmentSlots/{slotId} {
+        allow get, list: if isValidId(businessId);
+        allow create: if isValidId(businessId) &&
+                         isValidId(slotId) &&
+                         incoming().businessId == businessId &&
+                         incoming().maxOrders is int && incoming().maxOrders >= 1 &&
+                         incoming().reservedOrders is int && incoming().reservedOrders >= 0 &&
+                         isValidTimestamp(incoming().updatedAt);
+        allow update: if isValidId(businessId) &&
+                         isValidId(slotId) &&
+                         incoming().businessId == existing().businessId &&
+                         incoming().maxOrders is int && incoming().maxOrders >= 1 &&
+                         incoming().reservedOrders is int && incoming().reservedOrders >= 0 &&
+                         incoming().reservedOrders <= incoming().maxOrders &&
+                         isValidTimestamp(incoming().updatedAt);
+        allow delete: if isValidId(businessId) && isValidId(slotId);
+      }
+
+      match /customers/{customerId} {
+        allow get, list: if isValidId(businessId);
+        allow create, update: if isValidId(businessId) &&
+                                 isValidId(customerId) &&
+                                 incoming().businessId == businessId &&
+                                 isValidTimestamp(incoming().updatedAt);
+        allow delete: if false;
+      }
+
+      match /orders/{orderId} {
+        allow get, list: if isValidId(businessId);
+        allow create: if isValidId(businessId) &&
+                         isValidId(orderId) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidOrder(incoming(), businessId) &&
+                         incoming().orderStatus in ['DRAFT', 'PENDING_PAYMENT'] &&
+                         incoming().paymentStatus in ['PENDING', 'AWAITING_EVIDENCE'] &&
+                         incoming().verifiedPaidPaise == 0;
+        allow update: if isValidId(businessId) &&
+                         isValidId(orderId) &&
+                         incoming().businessId == existing().businessId &&
+                         incoming().orderNumber == existing().orderNumber &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidOrder(incoming(), businessId) &&
+                         isAllowedOrderTransition(existing(), incoming());
+        allow delete: if false;
+
+        match /orderItems/{itemId} {
+          allow get, list: if isValidId(businessId) && isValidId(orderId);
+          allow create: if isValidId(businessId) &&
+                           isValidId(orderId) &&
+                           isValidId(itemId) &&
+                           incoming().businessId == businessId &&
+                           incoming().orderId == orderId;
+          allow update: if isValidId(businessId) &&
+                           isValidId(orderId) &&
+                           isValidId(itemId) &&
+                           incoming().businessId == existing().businessId &&
+                           incoming().orderId == existing().orderId;
+          allow delete: if false;
+        }
+
+        match /orderAdjustments/{adjustmentId} {
+          allow get, list: if isValidId(businessId) && isValidId(orderId);
+          allow create: if isValidId(businessId) &&
+                           isValidId(orderId) &&
+                           isValidId(adjustmentId) &&
+                           incoming().businessId == businessId &&
+                           incoming().orderId == orderId;
+          allow update: if isValidId(businessId) &&
+                           isValidId(orderId) &&
+                           isValidId(adjustmentId) &&
+                           incoming().businessId == existing().businessId;
+          allow delete: if false;
+        }
+
+        match /orderSubstitutions/{substitutionId} {
+          allow get, list: if isValidId(businessId) && isValidId(orderId);
+          allow create: if isValidId(businessId) &&
+                           isValidId(orderId) &&
+                           isValidId(substitutionId) &&
+                           incoming().businessId == businessId &&
+                           incoming().orderId == orderId;
+          allow update: if isValidId(businessId) &&
+                           isValidId(orderId) &&
+                           isValidId(substitutionId) &&
+                           incoming().businessId == existing().businessId;
+          allow delete: if false;
+        }
+
+        match /orderEvents/{eventId} {
+          allow get, list: if isValidId(businessId) && isValidId(orderId);
+          allow create: if isValidId(businessId) &&
+                           isValidId(orderId) &&
+                           isValidId(eventId) &&
+                           incoming().businessId == businessId &&
+                           incoming().orderId == orderId &&
+                           isValidTimestamp(incoming().createdAt);
+          allow update, delete: if false;
+        }
+
+        match /orderNotifications/{notifId} {
+          allow get, list: if isValidId(businessId) && isValidId(orderId);
+          allow create, update: if isValidId(businessId) &&
+                                   isValidId(orderId) &&
+                                   isValidId(notifId) &&
+                                   incoming().businessId == businessId &&
+                                   incoming().orderId == orderId;
+          allow delete: if false;
+        }
+      }
+
+      match /orderReservations/{reservationId} {
+        allow get, list: if isValidId(businessId);
+        allow create: if isValidId(businessId) &&
+                         isValidId(reservationId) &&
+                         incoming().businessId == businessId &&
+                         incoming().status in ['ACTIVE', 'PAYMENT_PENDING'] &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt);
+        allow update: if isValidId(businessId) &&
+                         isValidId(reservationId) &&
+                         incoming().businessId == existing().businessId &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().status in [
+                           'ACTIVE', 'PAYMENT_PENDING', 'EVIDENCE_SUBMITTED',
+                           'PAYMENT_REVIEW', 'COMMITTED', 'RELEASED', 'EXPIRED', 'ON_HOLD'
+                         ];
+        allow delete: if false;
+      }
+
+      match /refundRequests/{refundId} {
+        allow get, list: if isValidId(businessId);
+        allow create: if isValidId(businessId) &&
+                         isValidId(refundId) &&
+                         incoming().businessId == businessId &&
+                         incoming().refundAmountPaise is int && incoming().refundAmountPaise > 0 &&
+                         incoming().refundStatus in ['REQUESTED', 'UNDER_REVIEW'] &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt);
+        allow update: if isValidId(businessId) &&
+                         isValidId(refundId) &&
+                         incoming().businessId == existing().businessId &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().refundStatus in ['REQUESTED', 'UNDER_REVIEW', 'APPROVED', 'REFUND_PROCESSING', 'REFUNDED', 'REJECTED'] &&
+                         (incoming().refundStatus != 'REFUNDED' || (incoming().outgoingRefundReference is string && incoming().outgoingRefundReference.size() >= 3));
+        allow delete: if false;
+      }
+
+      // 3m. Phase 5 — Unified Customer Carts, Recipes, AI Assistant, Handoffs & Analytics
+      match /carts/{cartOwnerUid} {
+        allow get: if isValidId(businessId) && isValidId(cartOwnerUid);
+        allow list: if false;
+        allow create, update: if isValidId(businessId) &&
+                                 isValidId(cartOwnerUid) &&
+                                 incoming().businessId == businessId &&
+                                 incoming().customerUserId == cartOwnerUid &&
+                                 incoming().items is list &&
+                                 incoming().items.size() <= 100 &&
+                                 isValidTimestamp(incoming().updatedAt);
+        allow delete: if isValidId(businessId) && isValidId(cartOwnerUid);
+      }
+
+      match /recipes/{recipeId} {
+        allow get, list: if isValidId(businessId);
+        allow create, update: if isValidId(businessId) &&
+                                 isValidId(recipeId) &&
+                                 incoming().businessId == businessId &&
+                                 incoming().recipeNameEn is string && incoming().recipeNameEn.size() >= 1 &&
+                                 incoming().baseServings is int && incoming().baseServings >= 1 &&
+                                 incoming().ingredients is list && incoming().ingredients.size() >= 1 &&
+                                 isValidTimestamp(incoming().updatedAt);
+        allow delete: if isValidId(businessId) && isValidId(recipeId);
+      }
+
+      match /recipePlans/{planId} {
+        allow get, list: if isValidId(businessId);
+        allow create: if isValidId(businessId) &&
+                         isValidId(planId) &&
+                         incoming().businessId == businessId &&
+                         isValidId(incoming().customerUserId) &&
+                         isValidTimestamp(incoming().createdAt);
+        allow update, delete: if isValidId(businessId) &&
+                                 isValidId(planId) &&
+                                 incoming().businessId == existing().businessId;
+      }
+
+      match /aiSettings/{settingId} {
+        allow get, list: if isValidId(businessId);
+        allow create, update: if isValidId(businessId) &&
+                                 settingId == 'primary' &&
+                                 incoming().businessId == businessId &&
+                                 (!('websiteEnabled' in incoming()) || incoming().websiteEnabled is bool) &&
+                                 (!('minimumCartValuePaise' in incoming()) || (incoming().minimumCartValuePaise is int && incoming().minimumCartValuePaise >= 0 && incoming().minimumCartValuePaise <= 100000000)) &&
+                                 (!('offers' in incoming()) || (incoming().offers is list && incoming().offers.size() <= 25)) &&
+                                 (!('websiteUrl' in incoming()) || (incoming().websiteUrl is string && incoming().websiteUrl.size() <= 200)) &&
+                                 isValidTimestamp(incoming().updatedAt);
+        allow delete: if false;
+      }
+
+      match /aiConversations/{convId} {
+        allow get, list: if isValidId(businessId);
+        allow create: if isValidId(businessId) &&
+                         isValidId(convId) &&
+                         incoming().businessId == businessId &&
+                         isValidId(incoming().customerUserId) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt);
+        allow update: if isValidId(businessId) &&
+                         isValidId(convId) &&
+                         incoming().customerUserId == existing().customerUserId &&
+                         isValidTimestamp(incoming().updatedAt);
+        allow delete: if false;
+      }
+
+      match /supportHandoffs/{handoffId} {
+        allow get, list: if isValidId(businessId);
+        allow create: if isValidId(businessId) &&
+                         isValidId(handoffId) &&
+                         incoming().businessId == businessId &&
+                         isValidId(incoming().customerUserId) &&
+                         incoming().status == 'OPEN' &&
+                         (!('replies' in incoming()) || (incoming().replies is list && incoming().replies.size() <= 50)) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt);
+        allow update: if isValidId(businessId) &&
+                         isValidId(handoffId) &&
+                         incoming().businessId == existing().businessId &&
+                         incoming().customerUserId == existing().customerUserId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         (!('replies' in incoming()) || (incoming().replies is list && incoming().replies.size() <= 50)) &&
+                         incoming().status in ['OPEN', 'IN_PROGRESS', 'RESOLVED'];
+        allow delete: if false;
+      }
+
+      match /customerPreferences/{prefUid} {
+        allow get: if isValidId(businessId) && isValidId(prefUid);
+        allow list: if false;
+        allow create, update: if isValidId(businessId) &&
+                                 isValidId(prefUid) &&
+                                 incoming().businessId == businessId &&
+                                 incoming().customerUserId == prefUid &&
+                                 incoming().preferredLanguage in ['gu', 'hi', 'en'] &&
+                                 incoming().shoppingListItems is list &&
+                                 incoming().shoppingListItems.size() <= 100 &&
+                                 incoming().savedCustomerName is string &&
+                                 incoming().savedCustomerMobile is string &&
+                                 incoming().savedCustomerMobile.size() <= 20 &&
+                                 incoming().savedCustomerName.size() <= 100 &&
+                                 incoming().savedDefaultAddress is string &&
+                                 incoming().savedDefaultAddress.size() <= 300 &&
+                                 isValidTimestamp(incoming().updatedAt);
+        allow delete: if isValidId(businessId) && isValidId(prefUid);
+      }
+
+      match /storefrontAnalytics/{eventId} {
+        allow get, list: if isValidId(businessId);
+        allow create: if isValidId(businessId) &&
+                         isValidId(eventId) &&
+                         incoming().businessId == businessId &&
+                         isValidId(incoming().userId) &&
+                         isValidTimestamp(incoming().createdAt);
+        allow update, delete: if false;
+      }
+    }
+  }
+}

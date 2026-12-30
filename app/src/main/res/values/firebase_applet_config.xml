@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<resources>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-bajranga-a8d30720-950d-4931-863a-37425ccade8f</string>
+    <string name="recaptcha_site_key" translatable="false">6Lev9FMuAAAAAIGVzb5Q5nBSm9cGEK16Dn4cMg1E</string>
+</resources>
